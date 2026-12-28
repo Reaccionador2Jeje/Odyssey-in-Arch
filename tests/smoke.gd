@@ -28,7 +28,7 @@ func run():
 	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game","run","p2_run"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size()>=2,"keyboard and joypad mapping: "+action)
 	check(g.music_key=="menu","menu-specific music")
-	check(g.music.stream.get_length()>29,"new 30-second soundtrack")
+	check(g.music.stream.get_length()>45,"extended original soundtrack")
 	g.show_cast(11)
 	check(g.mode=="controls" and g.overlay.get_child_count()>1,"bestiary opens")
 	g.show_menu()

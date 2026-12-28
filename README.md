@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.6.0 — Compañeros de la libertad.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.6.1 — Banda sonora renovada.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -23,7 +23,7 @@ El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y de
 - Juega en solitario alternando los protagonistas o en cooperativo local con dos jugadores; la cámara es compartida, con reanimación de compañeros, mochila y recursos comunes.
 - Diálogos de varias páginas, mapa de las regiones, menú, pausa, inventario, pociones, ataque y armadura mejorables.
 - Guardado automático al rescatar, abrir cofres y avanzar; punto de control, guardado manual y migración del sistema anterior. Un guardado antiguo que llegó a Kali continúa por las nuevas regiones y conserva la mochila.
-- Banda sonora instrumental original: 12 pistas de región de unos 30 segundos (editadas a partir de tres suites originales), un tema de menú, uno de jefes y otro exclusivo de Kali. Son composiciones nuevas de estética de plataformas retro, con percusión sincopada, bajos, mallets y timbres de consola. Cambio contextual y volumen reducido durante pausa, mapa y mochila; opción de silenciarla. No incluye música de otros videojuegos.
+- Banda sonora instrumental original: 19 composiciones independientes, de aproximadamente 52 segundos: 12 regiones, menú, jefe, jefe final, bonus, vagonetas, agua y persecución. Arreglos originales de estética de consola de 16 bits, con instrumentos muestreados, síncopas, percusión acústica, bajos y armonías variadas. Transiciones de 0,7 segundos entre pistas, volumen reducido durante pausa, mapa y mochila; opción de silenciarla. No incluye música de otros videojuegos.
 
 ## Estilo visual
 
@@ -86,7 +86,7 @@ La historia es ficción satírica. El código se publica con la licencia GPL-3.0
 | NixOS | Sora | Runway |
 | Kali | Kali, dragón de los portales | Google Chrome |
 
-El bestiario del menú presenta los habitantes y los dos proyectos de cada región. Los proyectos son nombres de referencia para la sátira del universo ficticio; no todos tienen las mismas licencias, modelos de negocio ni características reales. Un guardado v2 con un jefe ya derrotado conserva el progreso de esa región. Para enfrentar todas las nuevas batallas, empieza una partida nueva. No se usan logotipos oficiales. Los 15 temas duran cerca de 30 segundos, son loops de prototipo y no recrean música de otros juegos.
+El bestiario del menú presenta los habitantes y los dos proyectos de cada región. Los proyectos son nombres de referencia para la sátira del universo ficticio; no todos tienen las mismas licencias, modelos de negocio ni características reales. Un guardado v2 con un jefe ya derrotado conserva el progreso de esa región. Para enfrentar todas las nuevas batallas, empieza una partida nueva. No se usan logotipos oficiales. La banda sonora 0.6.1 reemplaza los temas de prototipo por composiciones independientes.
 
 ## Expansión 0.5.0 — Aventura de 16 bits
 
@@ -119,3 +119,27 @@ Se desbloquean por fragmentos al derrotar a los dos jefes de una región y compl
 F / pulsar stick derecho: habilidad del líder. R / gatillo izquierdo: habilidad de apoyo del compañero en solitario, con enfriamiento independiente. Jugador 2: punto / stick derecho del segundo mando. Los desbloqueos se derivan del progreso guardado, sin compras ni microtransacciones. Las partidas antiguas se migran sin perder sus monedas, fragmentos ni héroes.
 
 Los seis nuevos personajes utilizan 48 poses prerenderizadas originales (reinterpretaciones del universo ficticio, no modelos oficiales). Regeneración: `sh tools/render_allies.sh`. Las habilidades se prueban con `godot --headless --path . --script tests/heroes.gd`. Las cajas de GNU son opcionales, para que no bloqueen a los jugadores que elijan otro equipo. El modo práctica no altera el progreso. Falta equilibrar las habilidades en una partida manual y verificar el rendimiento en hardware real.
+
+## Actualización 0.6.1 — Banda sonora
+
+Cada pista se compuso individualmente para su contexto; no se recortaron secciones de una misma suite.
+
+| Contexto | Dirección musical |
+|---|---|
+| Menú | Vibráfono, bajo y metales juguetones |
+| Antártida | Mallets, campanas y ambiente helado |
+| Arch | Flautas, percusión de montaña y cuerdas pulsadas |
+| Debian | Clavicordio, marimba y misterio |
+| Ubuntu | Percusión de manos y acordes cálidos |
+| Mint | Congas, marimba, flautas y bajo sincopado |
+| Fedora | Piano eléctrico y percusión metálica |
+| openSUSE | Kalimba, guitarra y jazz tropical |
+| Gentoo | Percusión industrial y metales disonantes |
+| Alpine | Mallets y flautas suaves |
+| Void | Ritmo ferroviario y bajo funky |
+| NixOS | Piano eléctrico y acentos cambiantes |
+| Kali | Tambores rituales y tensión |
+| Vagonetas, agua, bonus, persecución | Cuatro temas independientes |
+| Jefe y final | Dos temas de batalla independientes |
+
+Audio Ogg Vorbis comprimido estéreo, con normalización de niveles y bucle activo en Godot. Las transiciones utilizan como máximo dos reproductores de música durante 0,7 segundos; después se libera la pista saliente. Las composiciones son originales generadas por Sound; no contienen pistas ni fragmentos extraídos de videojuegos existentes. La dirección musical de la tabla describe la intención compositiva, no una transcripción de instrumentos. Prueba del catálogo: `godot --headless --path . --script tests/music.gd`.

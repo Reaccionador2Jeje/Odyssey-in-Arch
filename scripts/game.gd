@@ -50,6 +50,11 @@ var checkpoint = false
 var chest_open = false
 var armor = 0
 var music: AudioStreamPlayer
+var music_outgoing: AudioStreamPlayer
+var music_fade=1.0
+var music_target_db=-13.0
+var music_resume=0.0
+const MUSIC_FADE_TIME=0.7
 var music_on = true
 var selected_coop = false
 var stage_page = 0
@@ -113,19 +118,34 @@ func _ready():
 
 func setup_music():
 	music=AudioStreamPlayer.new()
+	music_outgoing=AudioStreamPlayer.new()
 	add_child(music)
+	add_child(music_outgoing)
 	set_music("menu")
+
+func music_path(key:String) -> String:
+	return "res://assets/audio/"+("odyssey.ogg" if key=="menu" else (key+".ogg" if key in ["boss","final","bonus","cart","water","chase"] else "regions/"+key+".ogg"))
 
 func set_music(key:String):
 	if key==music_key:return
+	var song=Assets.song(music_path(key))
+	if song==null:return
 	music_key=key
+	music_resume=0.0
+	# Keep only two compressed streams during the short transition.
+	music_outgoing.stop()
+	music_outgoing.stream=null
+	var audible=music_on and DisplayServer.get_name()!="headless"
+	if audible and music.playing:
+		music_outgoing.stream=music.stream
+		music_outgoing.volume_db=music.volume_db
+		music_outgoing.play(music.get_playback_position())
 	music.stop()
-	var path="res://assets/audio/"+("odyssey.ogg" if key=="menu" else (key+".ogg" if key in ["boss","final","bonus","cart","water","chase"] else "regions/"+key+".ogg"))
-	var song=Assets.song(path)
 	music.stream=song
-	if song!=null:
-		song.loop=true
-		if music_on and DisplayServer.get_name()!="headless":music.play()
+	song.loop=true
+	music_fade=0.0 if audible else 1.0
+	music.volume_db=-60.0 if audible else music_target_db
+	if audible:music.play()
 
 func refresh_music():
 	if mode in ["menu","controls","confirm","ending"]:
@@ -135,7 +155,17 @@ func refresh_music():
 		if mode in ["play","story"]:
 			var special=adventure.music() if adventure!=null else ""
 			set_music(("final" if near_boss==boss and region==11 else "boss") if is_instance_valid(near_boss) else (special if special!="" else "region_%d"%region))
-	music.volume_db=-22 if mode in ["pause","inventory","map","dead","party"] else -13
+	music_target_db=-22.0 if mode in ["pause","inventory","map","dead","party"] else -11.0
+
+func update_music_fade(delta:float):
+	music_fade=minf(1.0,music_fade+delta/MUSIC_FADE_TIME)
+	var incoming=maxf(0.001,sin(music_fade*PI*0.5))
+	music.volume_db=music_target_db+linear_to_db(incoming)
+	if music_outgoing.playing:
+		music_outgoing.volume_db=music_target_db+linear_to_db(maxf(0.001,cos(music_fade*PI*0.5)))
+		if music_fade>=1.0:
+			music_outgoing.stop()
+			music_outgoing.stream=null
 
 func setup_sfx():
 	for name in ["jump","coin","impact","hurt","launch","checkpoint","secret","portal"]:
@@ -162,8 +192,12 @@ func nearest_boss():
 func toggle_music():
 	music_on=not music_on
 	if music_on:
-		if music.stream and DisplayServer.get_name()!="headless":music.play()
-	else:music.stop()
+		if music.stream and DisplayServer.get_name()!="headless":music.play(music_resume)
+	else:
+		music_resume=music.get_playback_position()
+		music.stop()
+		music_outgoing.stop()
+		music_outgoing.stream=null
 
 func setup_input():
 	var bindings = {
@@ -342,7 +376,7 @@ func show_menu():
 	button(v,"Controles y opciones",show_controls)
 	button(v,"Reparto y bestiario",show_cast)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.6.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.6.1  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
 
 func show_cast(page:int=0):
 	set_mode("controls")
@@ -902,6 +936,7 @@ func _physics_process(delta):
 func _process(delta):
 	clock+=delta
 	refresh_music()
+	update_music_fade(delta)
 	if mode=="menu":queue_redraw()
 	if mode=="play":
 		play_time+=delta
