@@ -14,7 +14,6 @@ jobs:
     timeout-minutes: 10
     env:
       GODOT_VERSION: "4.3-stable"
-      XDG_DATA_HOME: ${{ runner.temp }}/odyssey-test-data
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -27,6 +26,7 @@ jobs:
       - name: Import and run tests
         run: |
           set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/odyssey-test-data"
           GODOT="Godot_v${GODOT_VERSION}_linux.x86_64"
           "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee import.log
           "$GODOT" --headless --path . --script res://tests/smoke.gd 2>&1 | tee test.log
