@@ -3,3 +3,5 @@ build/
 *.tmp
 *.log
 .DS_Store
+
+assets/sprites/frames/

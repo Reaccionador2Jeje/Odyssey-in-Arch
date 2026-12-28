@@ -1,10 +1,10 @@
 # Odyssey in Arch
 
-**Versión 0.1.0 — Los portales.** RPG de acción y plataformas 2D, desarrollado en Godot 4 y GDScript. Una aventura original de AtDev en la que Tux y GNU cruzan las regiones del universo Linux para rescatar a sus habitantes y enfrentarse a Kali, el dragón de los portales.
+**0.2.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
-## Jugar en Linux
+## Cómo jugar
 
-Instala Godot 4 (recomendado 4.3 o posterior), descarga o clona este repositorio y ejecuta:
+Instala Godot 4.3 o posterior y ejecuta:
 
 ```sh
 git clone https://github.com/Reaccionador2Jeje/Odyssey-in-Arch.git
@@ -12,46 +12,55 @@ cd Odyssey-in-Arch
 godot --path .
 ```
 
-Si el ejecutable se llama `godot4`, reemplaza `godot` por `godot4`. También se puede importar `project.godot` desde el editor y pulsar F6/F5 (F5 ejecuta el proyecto principal).
+Si tu distribución instala `godot4`, usa ese comando. También puedes importar `project.godot` desde el editor y pulsar F5.
 
-## Primera campaña
+## Campaña
 
-- Siete regiones con plataformas y paletas propias: Antártida, Arch, Debian, Ubuntu, Mint, Fedora y Kali.
-- Tux ataca con rapidez; GNU es más fuerte. El segundo personaje acompaña visualmente al jugador. Cambio en tiempo real, salto, esquiva y daño con invulnerabilidad breve.
-- 35 enemigos comunes y siete jefes durante la campaña; ataques cuerpo a cuerpo, proyectiles, embestidas y defensa.
-- 21 habitantes por rescatar, tres por región. Los portales exigen rescatar a los tres y vencer al jefe.
-- Monedas, pociones, cinco mejoras de ataque, inventario y tienda accesible desde la mochila.
-- Guardado automático al comenzar región y rescatar habitantes; guardado manual en pausa. Al continuar se recupera el progreso de la región y se reaparece al principio.
-- Menú, diálogo de entrada, pausa, pantalla de victoria y reintento.
-- Arte provisional dibujado mediante primitivas 2D, sin descargas de recursos externos.
+- 12 regiones: Antártida, Arch, Debian, Ubuntu, Mint, Fedora, openSUSE, Gentoo, Alpine, Void, NixOS y Kali.
+- 36 habitantes por rescatar, 96 enemigos comunes y 12 jefes, con embestidas, defensa, salto, proyectiles y tormentas.
+- Cada nivel tiene 3.220 píxeles virtuales de anchura, caminos de plataformas, 30 coleccionables de moneda, un cofre y un punto de control.
+- Tux es más veloz y GNU tiene ataques más fuertes. Corre con inercia, rueda contra enemigos, salta para rebotar y ajusta la altura del salto soltando el botón.
+- Juega en solitario alternando los protagonistas o en cooperativo local con dos jugadores; la cámara es compartida, con reanimación de compañeros, mochila y recursos comunes.
+- Diálogos de varias páginas, mapa de las regiones, menú, pausa, inventario, pociones, ataque y armadura mejorables.
+- Guardado automático al rescatar, abrir cofres y avanzar; punto de control, guardado manual y migración del sistema anterior. Un guardado antiguo que llegó a Kali continúa por las nuevas regiones y conserva la mochila.
+- Banda sonora instrumental original generada para el proyecto; opción de silenciarla. No incluye música de otros videojuegos.
+
+## Estilo visual
+
+Los modelos originales de Tux, GNU, máquinas y dragón se crearon con geometría, materiales y luces en Blender. Los atlas 2D se prerenderizan fuera del juego con cámara ortográfica, y los escenarios procedimentales 3D se convierten en texturas con fondo transparente para capas de parallax. El resultado recuerda a la estética general de las plataformas de 16 bits con gráficos prerenderizados, sin reutilizar niveles, melodías, personajes, sprites ni texturas de otros videojuegos.
+
+No hace falta Blender para jugar. Los atlas ya están en el repositorio; para regenerarlos instala Blender e ImageMagick y ejecuta `sh tools/render_art.sh`.
 
 ## Controles
 
-| Acción | Teclado | Mando |
-|---|---|---|
-| Mover | A/D o flechas | Stick izquierdo / cruceta |
-| Saltar | Espacio, W o arriba | A |
-| Atacar | J o Z | X |
-| Esquivar | K o Shift | B |
-| Cambiar personaje | Q o Tab | Y |
-| Interactuar | E | RB |
-| Inventario | I | LB |
-| Poción | H | Arriba en cruceta |
-| Pausa | Esc | Start |
+| Acción | Jugador 1 | Jugador 2 | Mando |
+|---|---|---|---|
+| Mover | A/D (flechas también en solitario) | Izquierda/derecha | Stick / cruceta |
+| Correr | Shift | Coma | RT o click stick izquierdo |
+| Saltar | Espacio, W | Arriba | A |
+| Atacar | J o Z | M | X |
+| Rodar | K | N | B |
+| Cambiar héroe (solo) | Q o Tab | — | Y |
+| Interactuar/reanimar | E | L | RB |
+| Poción | H | O | Arriba en cruceta |
+| Inventario | I | — | LB |
+| Mapa | P | — | Back |
+| Pausa | Esc | — | Start |
 
-Los nombres de botones corresponden a la distribución Xbox; otros mandos se mapean a través de Godot.
+Dos mandos deben estar conectados como dispositivos 0 y 1. No hay multijugador online. Los nombres de botones siguen la distribución Xbox; Godot adapta otros mandos compatibles.
 
 ## Pruebas
 
 ```sh
-XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --editor --import --quit
-XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --script res://tests/smoke.gd
+export XDG_DATA_HOME="$(mktemp -d)"
+godot --headless --path . --editor --import --quit
+godot --headless --path . --script res://tests/smoke.gd
 ```
 
-El segundo comando ejecuta pruebas automatizadas sobre la escena real, incluyendo movimiento, salto, cambio de héroe, daños, inventario, guardado y los siete portales. Las pruebas de progresión colocan al personaje directamente junto a objetivos para verificar la lógica; no sustituyen una partida manual completa.
+Las pruebas ejecutan la escena real y verifican controles, movimiento, ataques rodantes, salto, inventario, audio, sprites, progreso de las doce regiones, cofres, coleccionables, guardado, migración y cooperativo. Algunas comprobaciones avanzan colocando al jugador junto a objetivos para probar la lógica, no sustituyen una partida manual.
 
 ## Rendimiento y límites
 
-Se utiliza GL Compatibility, resolución virtual 960×540 y una región activa a la vez, sin dependencias gráficas externas. El motor se ha ejecutado en modo headless en Godot 4.8; la compatibilidad gráfica con Intel HD 3000 y el mando físico todavía necesita pruebas en hardware real. No hay compilación binaria publicada todavía.
+GL Compatibility, resolución virtual 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Probado en modo headless; queda pendiente comprobar visualmente el juego completo, el rendimiento y los mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
 
-Esta es una primera campaña funcional, no la edición final. Pendientes: sprites definitivos, animaciones y audio, más enemigos y misiones, localización y cooperativo local. La historia es ficción y sátira: no representa hechos reales sobre distribuciones, empresas o modelos de IA. Las mascotas y marcas pertenecen a sus respectivos titulares; el código se publica con la licencia GPL-3.0 elegida en el repositorio (véase LICENSE), sin garantía. Los permisos de distribución de los elementos de marca deben revisarse antes de una distribución comercial.
+La historia es ficción satírica. El código se publica con la licencia GPL-3.0 escogida en este repositorio, sin garantía (LICENSE). Las marcas y mascotas de terceros pertenecen a sus titulares; la licencia de esos elementos debe revisarse antes de una distribución comercial. Los gráficos y la banda sonora son originales de este proyecto.

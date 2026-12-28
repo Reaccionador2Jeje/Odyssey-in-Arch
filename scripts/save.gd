@@ -9,5 +9,6 @@ static func write(data: Dictionary, path: String = PATH) -> bool:
 static func read(path: String = PATH) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
 	var result = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(result)!=TYPE_DICTIONARY or result.get("version")!=1: return {}
+	if typeof(result)!=TYPE_DICTIONARY: return {}
+	if not (int(result.get("version",0)) in [1,2]): return {}
 	return result

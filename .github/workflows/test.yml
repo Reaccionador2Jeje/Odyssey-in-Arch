@@ -34,9 +34,9 @@ jobs:
       - name: Archive source
         if: success()
         run: |
-          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.1.0-source.zip
+          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.2.0-source.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Odyssey-in-Arch-0.1.0-source
-          path: Odyssey-in-Arch-0.1.0-source.zip
+          name: Odyssey-in-Arch-0.2.0-source
+          path: Odyssey-in-Arch-0.2.0-source.zip

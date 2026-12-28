@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 signal defeated(enemy)
 var target: CharacterBody2D
+var alternate: CharacterBody2D
 var boss = false
 var kind = "walker"
 var title = ""
@@ -35,30 +36,38 @@ func _physics_process(delta):
 	flash = maxf(0,flash-delta)
 	cooldown -= delta
 	velocity.y = minf(velocity.y+1100*delta,650)
-	var dist = target.position-position
+	var victim=target
+	if is_instance_valid(alternate) and alternate.hp>0 and (target.hp<=0 or alternate.position.distance_squared_to(position)<target.position.distance_squared_to(position)):
+		victim=alternate
+	var dist = victim.position-position
 	facing = 1 if dist.x > 0 else -1
 	phase = 1 if hp*2 < max_hp else 0
 	if windup > 0:
 		windup -= delta
 		velocity.x = 0
 		if windup <= 0:
-			if kind in ["burst","dragon","shooter"]:
+			if kind in ["burst","dragon","shooter","storm"]:
 				shoot.emit(position+Vector2(facing*20,-12),dist.normalized(),12 if boss else 8)
 				if boss:
 					shoot.emit(position+Vector2(facing*20,-12),Vector2(facing,-0.4).normalized(),10)
+			if kind=="storm":
+				shoot.emit(position+Vector2(0,-20),Vector2(-1,-0.15).normalized(),10)
+				shoot.emit(position+Vector2(0,-20),Vector2(1,-0.15).normalized(),10)
+			if kind=="hopper" and is_on_floor():
+				velocity.y=-430
 			if kind in ["charge","dragon"]:
 				charge_time = 0.38
 			elif absf(dist.x)<attack_range+20 and absf(dist.y)<60:
-				target.hurt(15 if boss else 9,position.x)
+				victim.hurt(15 if boss else 9,position.x)
 	elif charge_time > 0:
 		charge_time -= delta
 		velocity.x = facing*330
 		if absf(dist.x)<65 and absf(dist.y)<60:
-			target.hurt(19,position.x)
+			victim.hurt(19,position.x)
 	else:
 		var desired = 180.0 if kind in ["burst","shooter"] else attack_range-8
 		velocity.x = facing*(80+phase*35 if boss else 62) if absf(dist.x)>desired and absf(dist.x)<390 else 0.0
-		if absf(dist.x)<(340 if kind in ["burst","dragon","shooter"] else 78) and absf(dist.y)<130 and cooldown<=0:
+		if absf(dist.x)<(340 if kind in ["burst","dragon","shooter","storm"] else 78) and absf(dist.y)<130 and cooldown<=0:
 			windup = 0.55
 			cooldown = 1.5 if phase else 2.25
 		if absf(position.x-spawn_x)> (360 if boss else 180):
@@ -81,20 +90,10 @@ func hurt(amount: int):
 		queue_free()
 
 func _draw():
-	var w = 28 if boss else 16
-	var h = 31 if boss else 16
-	var body = Color("#a64e60") if boss else Color("#52616b")
-	if kind=="dragon": body = Color("#7952a4")
-	if flash>0: body = Color.WHITE
-	if windup>0: body = Color("#eb9e54")
-	draw_rect(Rect2(-w,-h,2*w,2*h),body)
-	draw_rect(Rect2(-w+5,-h+5,2*w-10,7),Color("#232c36"))
-	draw_rect(Rect2(facing*float(w-10)-3,-h+7,6,4),Color("#f9d681"))
-	draw_rect(Rect2(-w,-h-5,8,8),body)
-	draw_rect(Rect2(w-8,-h-5,8,8),body)
-	if kind=="dragon":
-		draw_colored_polygon(PackedVector2Array([Vector2(-25,5),Vector2(-53,-35),Vector2(-58,12)]),body.darkened(0.2))
-		draw_colored_polygon(PackedVector2Array([Vector2(25,5),Vector2(53,-35),Vector2(58,12)]),body.darkened(0.2))
-	if kind=="shield": draw_rect(Rect2(facing*24-5,-25,10,45),Color("#9ba8ba"))
-	draw_rect(Rect2(-w,-h-14,2*w,4),Color("#312b36"))
-	draw_rect(Rect2(-w,-h-14,2*w*float(hp)/max_hp,4),Color("#ebbd76"))
+	preload("res://scripts/art.gd").enemy(self,kind,facing,boss,flash,windup,absf(velocity.x)>10)
+	var w=32 if boss else 19
+	var y=-48 if boss else -28
+	draw_rect(Rect2(-w,y,2*w,5),Color("#312b36"))
+	draw_rect(Rect2(-w,y,2*w*float(hp)/max_hp,5),Color("#ebbd76"))
+	if windup>0:
+		draw_string(ThemeDB.fallback_font,Vector2(-4,y-6),"!",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#ffdd8a"))

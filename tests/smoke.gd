@@ -1,6 +1,8 @@
 extends SceneTree
 const GameScene = preload("res://scenes/main.tscn")
 const Save = preload("res://scripts/save.gd")
+const Regions = preload("res://scripts/regions.gd")
+const Campaign = preload("res://scripts/campaign.gd")
 var checks = 0
 var failures = 0
 func check(condition: bool, description: String):
@@ -19,9 +21,17 @@ func run():
 	root.add_child(g)
 	await process_frame
 	check(g.mode=="menu","main menu launches")
-	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game"]:
+	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game","run","p2_run"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size()>=2,"keyboard and joypad mapping: "+action)
 	g.new_game()
+	check(g.music.stream!=null and g.music.stream.loop,"original soundtrack imported and loops")
+	check(preload("res://scripts/art.gd").HEROES.get_width()==672,"prerendered character atlas")
+	check(g.SCENERY.get_width()==1920,"prerendered environment atlas")
+	check(g.mode=="story" and g.intro_pages.size()>=3,"multi-page prologue")
+	for i in range(g.intro_pages.size()):g.advance_story()
+	check(g.mode=="play","story progresses to play")
+	g.show_map()
+	check(g.mode=="map" and not g.player.enabled,"campaign map pauses play")
 	g.set_mode("play")
 	for i in range(50): await physics_frame
 	check(g.player.is_on_floor(),"player lands on terrain")
@@ -31,10 +41,8 @@ func run():
 	Input.action_release("right")
 	check(g.player.position.x>start.x+30,"horizontal movement")
 	Input.action_press("jump")
-	await physics_frame
-	await process_frame
-	Input.action_release("jump")
 	for i in range(20): await physics_frame
+	Input.action_release("jump")
 	check(g.player.position.y<start.y-80,"jump height")
 	Input.action_press("swap")
 	await physics_frame
@@ -52,35 +60,95 @@ func run():
 	g.show_inventory()
 	check(g.mode=="inventory" and not g.player.enabled,"inventory pauses play")
 	g.set_mode("play")
-	for idx in range(7):
+	for idx in range(Regions.REGIONS.size()):
 		check(g.region==idx,"region progression "+str(idx))
-		g.player.position=Vector2(1980,402)
+		g.player.position=Campaign.PORTAL
 		g.interact()
 		check(g.region==idx,"portal locked before objectives")
 		for cage in g.cages:
 			g.player.position=cage
 			g.interact()
 		check(g.rescued.size()==3,"three rescues registered")
+		g.player.position=Campaign.CHECKPOINT
+		g.interact()
+		check(g.checkpoint,"checkpoint activated")
+		g.player.position=Vector2(2380,410)
+		var prev_coins=g.coins
+		g.interact()
+		check(g.chest_open and g.coins==prev_coins+25,"loot chest reward")
+		g.interact()
+		check(g.coins==prev_coins+25,"chest cannot be collected twice")
+		g.player.position=g.coin_positions[0]
+		var tokens_before=g.coins
+		g.collect_tokens(g.player)
+		check(g.picked.has(0) and g.coins==tokens_before+1,"collectible token pickup")
+		g.collect_tokens(g.player)
+		check(g.coins==tokens_before+1,"token not duplicated")
 		var e=g.enemies[0]
 		var before=e.hp
 		g.attack(e.position-Vector2(30,0),1,true)
 		check(e.hp<before,"melee hits forward enemy")
 		for enemy in g.enemies:
 			if is_instance_valid(enemy) and enemy.active: enemy.hurt(9999)
-		check(g.boss_dead and g.dead.size()==6,"all enemy defeats registered")
+		check(g.boss_dead and g.dead.size()==9,"all enemy defeats registered")
 		g.save_game()
 		var saved=Save.read()
 		check(saved.region==idx and saved.rescued.size()==3 and saved.boss_dead,"saved state round-trip")
 		g.continue_game()
 		await process_frame
 		check(g.rescued.size()==3 and g.boss_dead,"continue restores rescue and boss state")
-		g.player.position=Vector2(1980,402)
+		check(g.checkpoint and g.chest_open and g.picked.has(0) and g.player.position.distance_to(Campaign.CHECKPOINT)<60,"checkpoint and loot restored")
+		g.player.position=Campaign.PORTAL
 		g.interact()
-		if idx<6: g.set_mode("play")
+		if idx<Regions.REGIONS.size()-1: g.set_mode("play")
 		await process_frame
-	check(g.completed and g.mode=="ending" and g.rescued_total==21 and g.fragments==7,"campaign victory")
+	check(g.completed and g.mode=="ending" and g.rescued_total==Regions.REGIONS.size()*3 and g.fragments==Regions.REGIONS.size(),"campaign victory")
 	check(Save.read().completed,"ending persisted")
 	g.continue_game()
 	check(g.mode=="ending","completed game reopens ending")
+	g.selected_coop=true
+	g.new_game()
+	g.set_mode("play")
+	check(g.coop and is_instance_valid(g.partner) and g.partner.hero==1,"cooperative mode creates playable GNU")
+	check(not g.player.can_swap and not g.partner.can_swap,"coop disables hero swapping")
+	for i in range(40):await physics_frame
+	var p1x=g.player.position.x
+	var p2x=g.partner.position.x
+	Input.action_press("p2_right")
+	for i in range(27):await physics_frame
+	Input.action_release("p2_right")
+	check(g.partner.position.x>p2x+25 and absf(g.player.position.x-p1x)<10,"second player moves independently")
+	var p2y=g.partner.position.y
+	Input.action_press("p2_jump")
+	for i in range(18):await physics_frame
+	Input.action_release("p2_jump")
+	check(g.partner.position.y<p2y-45,"second player jumps")
+	var foe=g.enemies[0]
+	var original_hp=foe.hp
+	g.partner.position=foe.position-Vector2(30,0)
+	g.partner.dash=0.2
+	g.contact_combat(g.partner)
+	check(foe.hp<original_hp,"rolling attack damages enemies")
+	var roll_hp=foe.hp
+	g.contact_combat(g.partner)
+	check(foe.hp==roll_hp,"roll cannot hit same enemy twice")
+	g.partner.dash=0
+	g.partner.position=g.player.position+Vector2(30,0)
+	g.partner.invulnerable=0
+	g.partner.hurt(999,0)
+	check(g.partner.downed and g.partner.hp==0,"GNU can be downed")
+	g.interact(g.player)
+	check(not g.partner.downed and g.partner.hp==35,"partner can revive GNU")
+	g.armor=2
+	g.apply_armor()
+	g.partner.invulnerable=0
+	g.partner.hurt(10,0)
+	check(g.partner.hp==29,"armor mitigates damage")
+	g.save_game()
+	g.continue_game()
+	check(g.coop and g.partner.hp==29 and g.armor==2,"coop save restores partner health and armor")
+	Save.write({"version":1,"region":6,"coins":175,"potions":2,"power":1,"rescued_total":21,"fragments":7,"rescued":[0,1,2],"dead":[0,1,2,3,4,5],"boss_dead":true,"hero":0,"hp":80,"completed":true})
+	g.continue_game()
+	check(g.region==6 and not g.completed and g.rescued_total==18 and g.fragments==6 and g.coins==175,"v1 completed save migrates to expansion")
 	print("RESULT: ",checks-failures,"/",checks," passed")
 	quit(1 if failures else 0)

@@ -5,7 +5,26 @@ const Player = preload("res://scripts/player.gd")
 const Enemy = preload("res://scripts/enemy.gd")
 const Save = preload("res://scripts/save.gd")
 const Companion = preload("res://scripts/companion.gd")
-const WIDTH = 2060.0
+const Campaign = preload("res://scripts/campaign.gd")
+const WIDTH = Campaign.WIDTH
+const BOSS_ID=Campaign.BOSS_ID
+const PortraitStrip=preload("res://scripts/screenshot_portrait.gd")
+const SCENERY=preload("res://assets/sprites/scenery.webp")
+var partner: CharacterBody2D
+var coop = false
+var checkpoint = false
+var chest_open = false
+var armor = 0
+var music: AudioStreamPlayer
+var music_on = true
+var selected_coop = false
+var stage_page = 0
+var intro_pages: Array[String] = []
+var effects: Array = []
+var coin_positions:Array[Vector2]=[]
+var picked:Array[int]=[]
+var partner_label: Label
+
 var player: CharacterBody2D
 var world: Node2D
 var camera: Camera2D
@@ -37,25 +56,48 @@ var completed = false
 var cages = [Vector2(310,310),Vector2(1080,230),Vector2(1450,420)]
 var platforms: Array = []
 var play_time = 0.0
-var checkpoint_hp = 100
 
 func _ready():
 	setup_input()
 	build_ui()
+	setup_music()
 	load_region(0)
 	show_menu()
 
+func setup_music():
+	music=AudioStreamPlayer.new()
+	add_child(music)
+	var song=load("res://assets/audio/odyssey.ogg")
+	if song is AudioStreamOggVorbis:
+		song.loop=true
+		music.stream=song
+		music.volume_db=-15
+		if DisplayServer.get_name()!="headless": music.play()
+
+func toggle_music():
+	music_on=not music_on
+	if music_on:
+		if music.stream and DisplayServer.get_name()!="headless":music.play()
+	else:music.stop()
+
 func setup_input():
 	var bindings = {
-		"left":[[KEY_A,KEY_LEFT],[JOY_BUTTON_DPAD_LEFT],JOY_AXIS_LEFT_X,-1],
-		"right":[[KEY_D,KEY_RIGHT],[JOY_BUTTON_DPAD_RIGHT],JOY_AXIS_LEFT_X,1],
-		"jump":[[KEY_SPACE,KEY_W,KEY_UP],[JOY_BUTTON_A]],"attack":[[KEY_J,KEY_Z],[JOY_BUTTON_X]],
-		"dash":[[KEY_K,KEY_SHIFT],[JOY_BUTTON_B]],"swap":[[KEY_TAB,KEY_Q],[JOY_BUTTON_Y]],
+		"left":[[KEY_A] if coop else [KEY_A,KEY_LEFT],[JOY_BUTTON_DPAD_LEFT],JOY_AXIS_LEFT_X,-1],
+		"right":[[KEY_D] if coop else [KEY_D,KEY_RIGHT],[JOY_BUTTON_DPAD_RIGHT],JOY_AXIS_LEFT_X,1],
+		"jump":[[KEY_SPACE,KEY_W] if coop else [KEY_SPACE,KEY_W,KEY_UP],[JOY_BUTTON_A]],"attack":[[KEY_J,KEY_Z],[JOY_BUTTON_X]],
+		"dash":[[KEY_K],[JOY_BUTTON_B]],"run":[[KEY_SHIFT],[JOY_BUTTON_LEFT_STICK],JOY_AXIS_TRIGGER_RIGHT,1],"swap":[[KEY_TAB,KEY_Q],[JOY_BUTTON_Y]],
 		"interact":[[KEY_E],[JOY_BUTTON_RIGHT_SHOULDER]],"inventory":[[KEY_I],[JOY_BUTTON_LEFT_SHOULDER]],
-		"heal":[[KEY_H],[JOY_BUTTON_DPAD_UP]],"pause_game":[[KEY_ESCAPE],[JOY_BUTTON_START]]
+		"heal":[[KEY_H],[JOY_BUTTON_DPAD_UP]],"pause_game":[[KEY_ESCAPE],[JOY_BUTTON_START]],
+		"map":[[KEY_P], [JOY_BUTTON_BACK]],
+		"p2_left":[[KEY_LEFT],[JOY_BUTTON_DPAD_LEFT],JOY_AXIS_LEFT_X,-1],
+		"p2_right":[[KEY_RIGHT],[JOY_BUTTON_DPAD_RIGHT],JOY_AXIS_LEFT_X,1],
+		"p2_jump":[[KEY_UP],[JOY_BUTTON_A]],"p2_attack":[[KEY_M],[JOY_BUTTON_X]],
+		"p2_dash":[[KEY_N],[JOY_BUTTON_B]],"p2_run":[[KEY_COMMA],[JOY_BUTTON_LEFT_STICK],JOY_AXIS_TRIGGER_RIGHT,1],"p2_interact":[[KEY_L],[JOY_BUTTON_RIGHT_SHOULDER]],
+		"p2_heal":[[KEY_O],[JOY_BUTTON_DPAD_UP]]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action): InputMap.add_action(action,0.25)
+		else: InputMap.action_erase_events(action)
 		var values = bindings[action]
 		for key in values[0]:
 			var e = InputEventKey.new()
@@ -64,10 +106,12 @@ func setup_input():
 		for id in values[1]:
 			var e = InputEventJoypadButton.new()
 			e.button_index = id
+			e.device = 1 if action.begins_with("p2_") else 0
 			InputMap.action_add_event(action,e)
 		if values.size()>2:
 			var e = InputEventJoypadMotion.new()
 			e.axis = values[2]
+			e.device = 1 if action.begins_with("p2_") else 0
 			e.axis_value = values[3]
 			InputMap.action_add_event(action,e)
 
@@ -109,6 +153,7 @@ func build_ui():
 	health_bar.add_theme_stylebox_override("fill",panel_style(Color("#bf555b"),Color("#bf555b")))
 	stack.add_child(health_bar)
 	goal = make_label(stack,"",14,Color("#e6d6a7"))
+	partner_label=make_label(stack,"",14,Color("#acf0d1"))
 	var right = PanelContainer.new()
 	right.position = Vector2(650,12)
 	right.custom_minimum_size = Vector2(295,0)
@@ -117,6 +162,8 @@ func build_ui():
 	var col = VBoxContainer.new()
 	right.add_child(col)
 	boss_label = make_label(col,"",16)
+	boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	boss_label.custom_minimum_size.x=270
 	boss_bar = ProgressBar.new()
 	boss_bar.custom_minimum_size = Vector2(270,14)
 	boss_bar.show_percentage = false
@@ -139,6 +186,7 @@ func build_ui():
 func set_mode(value: String):
 	mode = value
 	if is_instance_valid(player): player.enabled = value=="play"
+	if is_instance_valid(partner):partner.enabled=value=="play"
 	for enemy in enemies:
 		if is_instance_valid(enemy): enemy.enabled = value=="play"
 	overlay.visible = value!="play"
@@ -185,17 +233,21 @@ func button(v: VBoxContainer, caption: String, callback: Callable, disabled = fa
 	return b
 
 func focus_button(b: Button):
-	b.call_deferred("grab_focus")
+	call_deferred("focus_if_visible",b)
+
+func focus_if_visible(b: Button):
+	if is_instance_valid(b) and b.is_inside_tree() and b.is_visible_in_tree():b.grab_focus()
 
 func show_menu():
 	set_mode("menu")
 	var v = menu_box("ODYSSEY IN ARCH","Una odisea por la libertad")
-	make_label(v,"Tux y GNU • Capítulo I: Los portales",19)
-	focus_button(button(v,"Nueva partida",confirm_new_game))
+	make_label(v,"Tux y GNU • Los portales",19)
+	focus_button(button(v,"Nueva partida · 1 jugador",func(): selected_coop=false;confirm_new_game()))
+	button(v,"Nueva partida · cooperativo local",func():selected_coop=true;confirm_new_game())
 	button(v,"Continuar",continue_game,Save.read().is_empty())
-	button(v,"Controles",show_controls)
+	button(v,"Controles y opciones",show_controls)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.1.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.2.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
 
 func confirm_new_game():
 	if Save.read().is_empty():
@@ -208,6 +260,8 @@ func confirm_new_game():
 
 func new_game():
 	coins=0; potions=3; power=0; rescued_total=0; fragments=0; completed=false; play_time=0
+	coop=selected_coop;armor=0
+	setup_input()
 	load_region(0)
 	save_game()
 	show_story()
@@ -215,18 +269,47 @@ func new_game():
 func show_controls():
 	set_mode("controls")
 	var v = menu_box("Controles","Teclado y mando")
-	for line in ["Mover: A/D o flechas  •  Stick / cruceta","Saltar: Espacio  •  A","Ataque: J o Z  •  X","Esquivar: K o Shift  •  B","Cambiar héroe: Q o Tab  •  Y","Interactuar: E  •  RB    |    Inventario: I  •  LB","Poción: H  •  arriba en cruceta    |    Pausa: Esc / Start"]:
+	for line in ["Jugador 1: A/D, Espacio, Shift correr, J atacar, K rodar, E","Jugador 2: flechas, M atacar, N rodar, coma correr, L interactuar","H / O: poción    |    I: mochila    |    P: mapa    |    Esc: pausa","Mando: Stick, A salto, X ataque, B esquiva, RB interactuar","Y / Q: cambiar héroe en solitario    |    Start: pausa"]:
 		make_label(v,line,16)
+	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_controls())
 	focus_button(button(v,"Volver",show_menu))
 
 func show_story():
 	set_mode("story")
-	var data = Regions.REGIONS[region]
-	var v = menu_box(data.name,data.subtitle)
-	var l = make_label(v,data.intro,22)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	make_label(v,"Rescata a tres habitantes, derrota al jefe y activa el portal.",17)
-	focus_button(button(v,"Comenzar",func():set_mode("play")))
+	stage_page=0
+	var data=Regions.REGIONS[region]
+	intro_pages.assign(str(data.intro).split("\n"))
+	if region==0:
+		intro_pages.push_front("Antártida, al amanecer. Una grieta violeta arrastra a los habitantes del pueblo.")
+		intro_pages.append("Tux: No dejaremos a nadie atrás. ¡Comienza nuestra odisea!")
+	story_page()
+
+func story_page():
+	var data=Regions.REGIONS[region]
+	var v=menu_box(data.name,data.subtitle)
+	v.add_child(PortraitStrip.new())
+	var l=make_label(v,intro_pages[stage_page],21)
+	l.custom_minimum_size.y=85
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	make_label(v,"%d / %d    •    Rescata a tres habitantes y vence al jefe."%[stage_page+1,intro_pages.size()],15)
+	focus_button(button(v,"Siguiente" if stage_page+1<intro_pages.size() else "Comenzar",advance_story))
+	button(v,"Saltar diálogo",func():set_mode("play"))
+
+func advance_story():
+	stage_page+=1
+	if stage_page>=intro_pages.size():set_mode("play")
+	else:story_page()
+
+func show_map():
+	set_mode("map")
+	var v=menu_box("Mapa de regiones","%d fragmentos de %d"%[fragments,Regions.REGIONS.size()])
+	for i in range(0,Regions.REGIONS.size(),3):
+		var row=HBoxContainer.new()
+		v.add_child(row)
+		for j in range(i,mini(i+3,Regions.REGIONS.size())):
+			var cell=make_label(row,("✓ " if j<region else ("▶ " if j==region else "· "))+Regions.REGIONS[j].name,17,Color("#f4dfac") if j==region else Color("#aab7bd"))
+			cell.custom_minimum_size.x=180
+	focus_button(button(v,"Volver",func():set_mode("play")))
 
 func show_pause():
 	set_mode("pause")
@@ -234,17 +317,24 @@ func show_pause():
 	focus_button(button(v,"Continuar",func():set_mode("play")))
 	button(v,"Guardar partida",func():save_game(); show_pause())
 	button(v,"Inventario",show_inventory)
+	button(v,"Mapa de regiones",show_map)
+	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_pause())
 	button(v,"Menú principal",func():save_game(); show_menu())
 
 func show_inventory():
 	set_mode("inventory")
 	var v = menu_box("Mochila","Objetos y mejoras")
 	make_label(v,"Monedas: %d     Pociones: %d     Fragmentos: %d"%[coins,potions,fragments],20)
-	make_label(v,"Ataque +%d   |   Rescatados: %d / 21"%[power*5,rescued_total],18)
+	make_label(v,"Ataque +%d • Armadura %d • Rescatados: %d / %d"%[power*5,armor,rescued_total,Regions.REGIONS.size()*3],18)
 	focus_button(button(v,"Usar poción (+40 salud)",func():use_potion();show_inventory(),potions==0 or player.hp==player.max_hp))
 	button(v,"Comprar poción (15 monedas)",func():coins-=15;potions+=1;show_inventory(),coins<15)
 	button(v,"Mejorar ataque (35 monedas)",func():coins-=35;power+=1;show_inventory(),coins<35 or power>=5)
+	button(v,"Mejorar armadura (45 monedas)",func():coins-=45;armor+=1;apply_armor();show_inventory(),coins<45 or armor>=3)
 	button(v,"Volver",func():set_mode("play"))
+
+func apply_armor():
+	player.armor=armor
+	if is_instance_valid(partner):partner.armor=armor
 
 func load_region(index: int):
 	if is_instance_valid(world):
@@ -252,39 +342,58 @@ func load_region(index: int):
 		world.queue_free()
 	region = clampi(index,0,Regions.REGIONS.size()-1)
 	rescued.clear(); dead.clear(); boss_dead=false; enemies.clear(); shots.clear()
+	partner=null
+	checkpoint=false;chest_open=false;effects.clear();picked.clear();coin_positions.clear()
 	world = Node2D.new()
 	add_child(world)
 	move_child(world,0)
-	platforms = Regions.platforms(region)
-	cages = [Vector2(platforms[3].get_center().x,platforms[3].position.y-35),Vector2(platforms[6].get_center().x,platforms[6].position.y-35),Vector2(1450,420)]
+	platforms = Campaign.platforms(region,Regions.platforms(region))
+	for j in range(5):
+		for k in range(5):
+			coin_positions.append(Vector2(530+j*500+k*26,390-sin(k*PI/4)*62))
+	for j in range(5):
+		var ledge=platforms[3+j]
+		coin_positions.append(Vector2(ledge.get_center().x,ledge.position.y-45))
+	cages = [Vector2(platforms[3].get_center().x,platforms[3].position.y-35),Vector2(platforms[6].get_center().x,platforms[6].position.y-35),Vector2(2640,420)]
 	for rect in platforms:
 		var body = StaticBody2D.new()
 		var collision = CollisionShape2D.new()
 		var shape = RectangleShape2D.new()
 		shape.size = rect.size
 		collision.shape = shape
+		collision.one_way_collision=rect.size.y<=20
 		body.position = rect.get_center()
 		body.add_child(collision)
 		world.add_child(body)
 	player = Player.new()
 	player.position = Vector2(85,385)
+	player.can_swap=not coop
 	world.add_child(player)
 	player.attack_requested.connect(attack)
 	player.changed.connect(update_hud)
-	var companion = Companion.new()
-	companion.target = player
-	companion.position = player.position - Vector2(45,0)
-	world.add_child(companion)
-	world.move_child(companion,world.get_child_count()-2)
+	if coop:
+		partner=Player.new()
+		partner.hero=1
+		partner.prefix="p2_"
+		partner.can_swap=false
+		partner.position=Vector2(140,385)
+		world.add_child(partner)
+		partner.attack_requested.connect(attack)
+		partner.changed.connect(update_hud)
+	else:
+		var companion = Companion.new()
+		companion.target = player
+		companion.position = player.position - Vector2(45,0)
+		world.add_child(companion)
+		world.move_child(companion,world.get_child_count()-2)
+	apply_armor()
 	camera = Camera2D.new()
 	camera.position = Vector2(480,270)
 	camera.position_smoothing_enabled = false
 	world.add_child(camera)
-	for i in range(5):
-		var xs = [420,810,1000,1350,1530]
-		spawn_enemy(Vector2(xs[i],420),i,false,"shooter" if (i+region)%3==0 else "walker")
-	boss = spawn_enemy(Vector2(1790,400),5,true,Regions.REGIONS[region].kind)
-	checkpoint_hp = 100
+	for i in range(Campaign.ENEMY_X.size()):
+		spawn_enemy(Vector2(Campaign.ENEMY_X[i],420),i,false,Campaign.enemy_kind(region,i))
+	boss=spawn_enemy(Vector2(2990,400),BOSS_ID,true,Regions.REGIONS[region].kind)
 	update_hud()
 	queue_redraw()
 
@@ -292,9 +401,10 @@ func spawn_enemy(pos: Vector2, id: int, is_boss: bool, kind: String) -> Characte
 	var e = Enemy.new()
 	e.position = pos
 	e.target = player
+	e.alternate=partner
 	e.boss = is_boss
 	e.kind = kind
-	e.hp = 135+region*28 if is_boss else 30+region*4
+	e.hp = roundi((135+region*22 if is_boss else 30+region*3) * (1.25 if coop else 1.0))
 	e.max_hp = e.hp
 	e.title = Regions.REGIONS[region].boss if is_boss else "Vigía"
 	e.defeated.connect(func(enemy):enemy_defeated(enemy,id))
@@ -324,17 +434,38 @@ func attack(origin: Vector2, dir: int, heavy: bool):
 		var d = e.position-origin
 		if absf(d.y)<65 and absf(d.x)<range_x and d.x*dir>=-15:
 			e.hurt((27 if heavy else 18)+power*5)
+			effects.append({"pos":e.position,"life":0.32,"text":str((27 if heavy else 18)+power*5)})
 
-func use_potion():
-	if potions>0 and player.hp<player.max_hp:
+func use_potion(target=null):
+	if target==null:target=player
+	if potions>0 and target.hp<target.max_hp and not target.downed:
 		potions-=1
-		player.hp=mini(player.max_hp,player.hp+40)
+		target.hp=mini(target.max_hp,target.hp+40)
 		toast("Poción utilizada")
 		update_hud()
 
-func interact():
+func interact(actor=null):
+	if actor==null:actor=player
+	if actor.downed:return
+	var other=partner if actor==player else player
+	if is_instance_valid(other) and other.downed and actor.position.distance_to(other.position)<90:
+		other.downed=false;other.hp=35;other.invulnerable=2.0
+		other.queue_redraw()
+		toast("¡Compañero reanimado!")
+		update_hud()
+		return
+	if not checkpoint and actor.position.distance_to(Campaign.CHECKPOINT)<85:
+		checkpoint=true
+		save_game()
+		toast("Punto de control activado")
+		return
+	if not chest_open and actor.position.distance_to(Vector2(2380,410))<75:
+		chest_open=true;coins+=25;potions+=1
+		toast("Cofre: +25 monedas, +1 poción")
+		save_game()
+		return
 	for i in range(cages.size()):
-		if not rescued.has(i) and cages[i].distance_to(player.position)<75:
+		if not rescued.has(i) and cages[i].distance_to(actor.position)<75:
 			rescued.append(i)
 			rescued_total+=1
 			coins+=15
@@ -343,7 +474,7 @@ func interact():
 			toast("¡Habitante rescatado! +15 monedas")
 			update_hud()
 			return
-	if player.position.distance_to(Vector2(1980,402))<95:
+	if actor.position.distance_to(Campaign.PORTAL)<95:
 		if completed: return
 		if not boss_dead or rescued.size()<3:
 			toast("Portal cerrado: faltan objetivos.")
@@ -364,38 +495,60 @@ func interact():
 func show_ending():
 	set_mode("ending")
 	var v = menu_box("¡Los pueblos son libres!","Los portales se han cerrado")
-	make_label(v,Regions.REGIONS[6].end,17)
-	make_label(v,"Rescatados: %d / 21     Fragmentos: %d / 7"%[rescued_total,fragments],20)
+	make_label(v,Regions.REGIONS[-1].end,17)
+	make_label(v,"Rescatados: %d / %d     Fragmentos: %d / %d"%[rescued_total,Regions.REGIONS.size()*3,fragments,Regions.REGIONS.size()],20)
 	make_label(v,"Tiempo de juego: %d min"%int(play_time/60),17)
 	focus_button(button(v,"Menú principal",show_menu))
 
 func save_game():
 	if not is_instance_valid(player): return
-	var data = {"version":1,"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
+	var data = {"version":2,"coop":coop,"armor":armor,"partner_hp":partner.hp if is_instance_valid(partner) else 100,"checkpoint":checkpoint,"chest":chest_open,"picked":picked,"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
 	if Save.write(data): toast("Partida guardada")
 	else: toast("No se pudo guardar")
 
 func continue_game():
 	var data = Save.read()
 	if data.is_empty(): return
+	var old=int(data.get("version",1))==1
+	var old_kali=old and int(data.get("region",0))==6
+	coop=bool(data.get("coop",false))
+	setup_input()
+	armor=clampi(int(data.get("armor",0)),0,3)
 	load_region(int(data.get("region",0)))
 	coins=maxi(0,int(data.get("coins",0)));potions=maxi(0,int(data.get("potions",3)));power=clampi(int(data.get("power",0)),0,5)
-	rescued_total=clampi(int(data.get("rescued_total",0)),0,21);fragments=clampi(int(data.get("fragments",0)),0,7)
+	rescued_total=clampi(int(data.get("rescued_total",0)),0,Regions.REGIONS.size()*3);fragments=clampi(int(data.get("fragments",0)),0,Regions.REGIONS.size())
 	completed=bool(data.get("completed",false));play_time=maxf(0,float(data.get("time",0)))
+	if old_kali:
+		rescued_total=maxi(0,rescued_total-data.get("rescued",[]).size())
+		fragment_adjust(data)
+		data["rescued"]=[];data["dead"]=[];completed=false
+	checkpoint=bool(data.get("checkpoint",false))
+	chest_open=bool(data.get("chest",false))
+	for i in data.get("picked",[]):
+		if int(i)>=0 and int(i)<coin_positions.size() and not picked.has(int(i)):picked.append(int(i))
 	for i in data.get("rescued",[]):
 		if int(i) in [0,1,2] and not rescued.has(int(i)): rescued.append(int(i))
 	for i in data.get("dead",[]):
-		var id=int(i)
+		var id=BOSS_ID if old and int(i)==5 else int(i)
 		if id>=0 and id<enemies.size() and not dead.has(id):
 			dead.append(id)
 			enemies[id].active=false
 			enemies[id].queue_free()
-	boss_dead=dead.has(5)
+	boss_dead=dead.has(BOSS_ID)
 	player.hero=clampi(int(data.get("hero",0)),0,1)
 	player.hp=clampi(int(data.get("hp",100)),1,100)
+	if coop:
+		player.hero=0
+		partner.hp=clampi(int(data.get("partner_hp",100)),1,100)
+	if checkpoint:
+		player.position=Campaign.CHECKPOINT+Vector2(0,-25)
+		if is_instance_valid(partner):partner.position=player.position+Vector2(45,0)
 	update_hud()
 	if completed: show_ending()
 	else: set_mode("play")
+
+func fragment_adjust(data:Dictionary):
+	if bool(data.get("completed",false)):fragments=maxi(0,fragments-1)
 
 func toast(message: String):
 	notice.text=message
@@ -405,27 +558,67 @@ func update_hud():
 	if not is_instance_valid(player): return
 	info.text="%s  |  %d/100 PV  |  %d monedas"%["Tux" if player.hero==0 else "GNU",player.hp,coins]
 	health_bar.value=player.hp
+	partner_label.visible=coop
+	if coop and is_instance_valid(partner): partner_label.text="GNU: %d/100 PV"%partner.hp + (" (caído)" if partner.downed else "")
 	goal.text="%s  •  Rescates %d/3  •  Pociones %d"%[Regions.REGIONS[region].name,rescued.size(),potions]
 	boss_label.text=Regions.REGIONS[region].boss if not boss_dead else ("Portal abierto" if rescued.size()==3 else "Jefe derrotado")
 	boss_bar.max_value=boss.max_hp if is_instance_valid(boss) else 100
 	boss_bar.value=boss.hp if is_instance_valid(boss) and not boss_dead else 0
-	hint.text="Stick mover  •  A saltar  •  X atacar  •  Y cambiar  •  RB interactuar  •  LB mochila" if not Input.get_connected_joypads().is_empty() else "A/D mover  •  Espacio saltar  •  J atacar  •  Q cambiar  •  E interactuar  •  I mochila"
+	hint.text="P1: A/D, Espacio, J, E  •  P2: flechas, M, L  •  P mapa" if coop else ("Stick mover  •  A saltar  •  X atacar  •  Y cambiar  •  RB interactuar  •  LB mochila" if not Input.get_connected_joypads().is_empty() else "A/D mover  •  Shift correr  •  Espacio saltar  •  J atacar  •  E interactuar  •  I mochila")
+
+func collect_tokens(actor: CharacterBody2D):
+	if actor.downed:return
+	for i in range(coin_positions.size()):
+		if not picked.has(i) and actor.position.distance_to(coin_positions[i])<29:
+			picked.append(i);coins+=1
+			effects.append({"pos":coin_positions[i],"life":0.32,"text":"+1"})
+
+func contact_combat(actor: CharacterBody2D):
+	if actor.downed:return
+	for enemy in enemies:
+		if not is_instance_valid(enemy) or not enemy.active:continue
+		var d=enemy.position-actor.position
+		if actor.dash>0 and absf(d.x)<56 and absf(d.y)<52 and not actor.rolling_hits.has(enemy.get_instance_id()):
+			actor.rolling_hits.append(enemy.get_instance_id())
+			enemy.hurt(16+power*4)
+		elif not enemy.boss and actor.velocity.y>70 and absf(d.x)<34 and d.y>20 and d.y<48 and actor.previous_position.y<actor.position.y:
+			enemy.hurt(22+power*4)
+			actor.velocity.y=-365
+			actor.invulnerable=maxf(actor.invulnerable,0.25)
+			effects.append({"pos":enemy.position,"life":0.32,"text":"¡Rebote!"})
 
 func _process(delta):
 	if mode=="play":
 		play_time+=delta
 		if Input.is_action_just_pressed("pause_game"): show_pause();return
 		if Input.is_action_just_pressed("inventory"): show_inventory();return
+		if Input.is_action_just_pressed("map"):show_map();return
 		if Input.is_action_just_pressed("heal"): use_potion()
 		if Input.is_action_just_pressed("interact"): interact()
+		if is_instance_valid(partner):
+			if Input.is_action_just_pressed("p2_interact"):interact(partner)
+			if Input.is_action_just_pressed("p2_heal"):use_potion(partner)
 		if mode!="play": return
-		camera.position.x=clampf(player.position.x,480,WIDTH-480)
-		player.position.x=clampf(player.position.x,18,WIDTH-18)
-		if player.position.y>620:
-			player.hurt(20,player.position.x)
-			player.position=Vector2(85,385)
-			player.velocity=Vector2.ZERO
-		if player.hp<=0:
+		var center=player.position.x
+		if is_instance_valid(partner):
+			center=(player.position.x+partner.position.x)/2
+			# Shared screen, soft tether keeps both players visible.
+			if absf(player.position.x-partner.position.x)>780:
+				if player.position.x>partner.position.x:player.position.x=partner.position.x+780
+				else:partner.position.x=player.position.x+780
+			if player.downed and absf(player.position.x-partner.position.x)>300:player.position=partner.position-Vector2(65,0)
+			if partner.downed and absf(player.position.x-partner.position.x)>300:partner.position=player.position+Vector2(65,0)
+		camera.position.x=clampf(center,480,WIDTH-480)
+		for actor in [player,partner]:
+			if not is_instance_valid(actor):continue
+			actor.position.x=clampf(actor.position.x,18,WIDTH-18)
+			collect_tokens(actor)
+			contact_combat(actor)
+			if actor.position.y>620:
+				actor.hurt(20,actor.position.x)
+				actor.position=Campaign.CHECKPOINT if checkpoint else Vector2(85,385)
+				actor.velocity=Vector2.ZERO
+		if player.hp<=0 and (not is_instance_valid(partner) or partner.hp<=0):
 			set_mode("dead")
 			var v=menu_box("Has caído","Puedes volver al último guardado.")
 			focus_button(button(v,"Reintentar",continue_game))
@@ -434,43 +627,61 @@ func _process(delta):
 			var s=shots[i]
 			s.pos+=s.vel*delta
 			s.life-=delta
-			if s.pos.distance_to(player.position)<25:
-				player.hurt(s.damage,s.pos.x)
+			var victim=player if not player.downed and s.pos.distance_to(player.position)<25 else (partner if is_instance_valid(partner) and not partner.downed and s.pos.distance_to(partner.position)<25 else null)
+			if is_instance_valid(victim):
+				victim.hurt(s.damage,s.pos.x)
 				shots.remove_at(i)
 			elif s.life<=0 or s.pos.y>510 or s.pos.x<0 or s.pos.x>WIDTH: shots.remove_at(i)
+		for i in range(effects.size()-1,-1,-1):
+			effects[i].life-=delta
+			if effects[i].life<=0:effects.remove_at(i)
 		notice_time=maxf(0,notice_time-delta)
 		notice.visible=notice_time>0
 		update_hud()
 		queue_redraw()
-	elif mode in ["pause","inventory"] and Input.is_action_just_pressed("pause_game"):
+	elif mode in ["pause","inventory","map"] and Input.is_action_just_pressed("pause_game"):
 		set_mode("play")
 
 func _draw():
 	var data=Regions.REGIONS[region]
 	var sky=Color(data.sky)
+	var scroll=maxf(0,camera.position.x-480) if is_instance_valid(camera) else 0.0
 	var soil=Color(data.ground)
 	var accent=Color(data.accent)
 	draw_rect(Rect2(0,0,WIDTH,550),sky)
-	for i in range(12):
-		var x=i*190.0-80
+	for band in range(7):
+		draw_rect(Rect2(0,band*64,WIDTH,64),sky.lerp(sky.lightened(0.18),band/7.0))
+	for i in range(17):
+		var x=float(95+i*191)+scroll*0.82
+		var y=float(47+(i*37)%105)
+		draw_rect(Rect2(x,y,40+i%3*12,5),sky.lightened(0.24))
+		draw_rect(Rect2(x+9,y-5,24,5),sky.lightened(0.24))
+	for i in range(18):
+		var x=i*190.0-80+scroll*0.64
 		var height=130+((i*73+region*19)%130)
 		draw_colored_polygon(PackedVector2Array([Vector2(x,450),Vector2(x+120,450-height),Vector2(x+260,450)]),sky.darkened(0.18))
 		draw_colored_polygon(PackedVector2Array([Vector2(x+78,450-height*0.65),Vector2(x+120,450-height),Vector2(x+165,450-height*0.57)]),accent.darkened(0.2))
-	for i in range(25):
-		var x=i*87.0
-		if region in [1,2,3,5,6]:
-			var h=40+(i*31)%95
-			draw_rect(Rect2(x,450-h,55,h),sky.darkened(0.32))
-			for j in range(2):
-				draw_rect(Rect2(x+9+j*23,460-h,8,12),accent.darkened(0.4))
-		else:
-			draw_rect(Rect2(x+15,380,9,70),soil.darkened(0.55))
-			draw_colored_polygon(PackedVector2Array([Vector2(x-7,404),Vector2(x+20,348),Vector2(x+48,404)]),soil.darkened(0.28))
+	var biome=0 if region in [0,8] else (1 if region in [4,6] else (2 if region==3 else (3 if region in [2,5,9,10,11] else 4)))
+	# Textured 3D scenery is rendered once offline, then layered with 2D parallax.
+	for i in range(10):
+		var x=i*395.0-120+scroll*0.28
+		draw_texture_rect_region(SCENERY,Rect2(x,205,480,245),Rect2(biome*384,0,384,216),Color(0.77,0.82,0.88,0.88))
 	for r in platforms:
-		draw_rect(r,soil.darkened(0.35))
-		draw_rect(Rect2(r.position,r.size*Vector2(1,0)+Vector2(0,8)),accent)
+		draw_rect(Rect2(r.position+Vector2(0,5),r.size),soil.darkened(0.72))
+		draw_rect(r,soil.darkened(0.46))
+		draw_rect(Rect2(r.position,Vector2(r.size.x,5)),accent)
+		draw_rect(Rect2(r.position+Vector2(0,5),Vector2(r.size.x,7)),soil)
+		draw_rect(Rect2(r.position+Vector2(0,12),Vector2(r.size.x,4)),soil.darkened(0.18))
+		for offset in range(20,int(r.size.x)-6,43):
+			draw_colored_polygon(PackedVector2Array([r.position+Vector2(offset,17),r.position+Vector2(offset+8,16),r.position+Vector2(offset+14,25),r.position+Vector2(offset+4,32)]),soil.darkened(0.25))
 		for x in range(int(r.position.x+12),int(r.end.x)-10,32):
 			draw_rect(Rect2(x,r.position.y+13,15,4),soil)
+	for i in range(coin_positions.size()):
+		if picked.has(i):continue
+		var p=coin_positions[i]+Vector2(0,sin(Time.get_ticks_msec()*0.004+i)*2)
+		draw_circle(p+Vector2(0,1),8,Color("#79512b"))
+		draw_circle(p,7,Color("#efb94f"))
+		draw_circle(p-Vector2(1,1),4,Color("#fff0a0"))
 	for i in range(cages.size()):
 		var p=cages[i]
 		if rescued.has(i):
@@ -482,7 +693,16 @@ func _draw():
 			draw_rect(Rect2(p-Vector2(18,20),Vector2(36,4)),Color("#d0ad70"))
 			draw_circle(p-Vector2(0,31),4,Color("#f6d984"))
 	var open=boss_dead and rescued.size()==3
-	var portal=Vector2(1980,400)
+	var portal=Campaign.PORTAL
+	var cp=Campaign.CHECKPOINT
+	draw_rect(Rect2(cp.x-3,cp.y-56,6,94),soil.darkened(0.55))
+	draw_colored_polygon(PackedVector2Array([cp+Vector2(3,-55),cp+Vector2(37,-42),cp+Vector2(3,-29)]),Color("#7cdaa1") if checkpoint else Color("#d7b36b"))
+	var box=Vector2(2380,420)
+	draw_rect(Rect2(box-Vector2(19,13),Vector2(38,30)),Color("#523c34"))
+	draw_rect(Rect2(box-Vector2(16,11),Vector2(32,10)),Color("#ad8653") if not chest_open else Color("#51473c"))
+	draw_rect(Rect2(box-Vector2(4,4),Vector2(8,9)),Color("#e7c778"))
+	for effect in effects:
+		draw_string(ThemeDB.fallback_font,effect.pos-Vector2(10,22+(0.32-effect.life)*50),effect.text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#ffedbd"))
 	draw_rect(Rect2(portal-Vector2(31,57),Vector2(62,106)),soil.darkened(0.5))
 	draw_rect(Rect2(portal-Vector2(23,48),Vector2(46,96)),Color("#70bbaa") if open else Color("#343341"))
 	draw_arc(portal,19,0,TAU,30,accent if open else Color("#756b78"),3)
