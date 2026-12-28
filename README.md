@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.6.1 — Banda sonora renovada.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.6.2 — Reclutamiento y selección de héroes.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -143,3 +143,9 @@ Cada pista se compuso individualmente para su contexto; no se recortaron seccion
 | Jefe y final | Dos temas de batalla independientes |
 
 Audio Ogg Vorbis comprimido estéreo, con normalización de niveles y bucle activo en Godot. Las transiciones utilizan como máximo dos reproductores de música durante 0,7 segundos; después se libera la pista saliente. Las composiciones son originales generadas por Sound; no contienen pistas ni fragmentos extraídos de videojuegos existentes. La dirección musical de la tabla describe la intención compositiva, no una transcripción de instrumentos. Prueba del catálogo: `godot --headless --path . --script tests/music.gd`.
+
+## 0.6.2 — Reclutamiento de protagonistas
+
+Al completar cada portal que concede un nuevo héroe, este ocupa automáticamente el puesto de compañero (jugador 2 en cooperativo) y se guarda la pareja. El compañero anterior sigue disponible en el equipo, igual que todos los héroes desbloqueados. Q/Y intercambia los dos personajes activos en solitario. T abre el equipo directamente; con mando, Start > Equipo y habilidades. Selecciona el puesto líder/compañero y pulsa el nombre de cualquier héroe disponible para equiparlo inmediatamente. Esc/Start o Volver a jugar cierra el menú.
+
+El guardado v6 conserva el progreso de las partidas anteriores. En los guardados v5 que aún conservan Tux y GNU como pareja predeterminada, se incorpora el último héroe ya desbloqueado como compañero; las parejas personalizadas se respetan. Hay dos personajes activos, no ocho simultáneos. Las pruebas de reclutamiento recorren los portales y el menú real, además de la migración y cooperativo.

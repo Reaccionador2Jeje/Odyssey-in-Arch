@@ -35,7 +35,8 @@ jobs:
           "$GODOT" --headless --path . --script res://tests/adventure.gd 2>&1 | tee adventure.log
           "$GODOT" --headless --path . --script res://tests/heroes.gd 2>&1 | tee heroes.log
           "$GODOT" --headless --path . --script res://tests/music.gd 2>&1 | tee music.log
-          if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' clean-tests.log adventure.log heroes.log music.log; then exit 1; fi
+          "$GODOT" --headless --path . --script res://tests/recruitment.gd 2>&1 | tee recruitment.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' clean-tests.log adventure.log heroes.log music.log recruitment.log; then exit 1; fi
       - name: Import and run tests
         run: |
           set -euo pipefail
@@ -70,15 +71,16 @@ jobs:
             adventure.log
             heroes.log
             music.log
+            recruitment.log
             clean-start.log
             visual.log
           if-no-files-found: ignore
       - name: Archive source
         if: success()
         run: |
-          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.6.1-source.zip
+          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.6.2-source.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Odyssey-in-Arch-0.6.1-source
-          path: Odyssey-in-Arch-0.6.1-source.zip
+          name: Odyssey-in-Arch-0.6.2-source
+          path: Odyssey-in-Arch-0.6.2-source.zip
