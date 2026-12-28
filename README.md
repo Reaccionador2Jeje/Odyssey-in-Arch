@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.2.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.2.1 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -9,10 +9,10 @@ Instala Godot 4.3 o posterior y ejecuta:
 ```sh
 git clone https://github.com/Reaccionador2Jeje/Odyssey-in-Arch.git
 cd Odyssey-in-Arch
-godot --path .
+sh jugar.sh
 ```
 
-Si tu distribución instala `godot4`, usa ese comando. También puedes importar `project.godot` desde el editor y pulsar F5.
+El lanzador detecta Godot 4 automáticamente y fuerza GL Compatibility. También puedes ejecutar `godot --path .` directamente; la versión 0.2.1 carga las texturas desde su fuente si falta la caché de importación. También puedes importar `project.godot` desde el editor y pulsar F5.
 
 ## Campaña
 
@@ -58,6 +58,10 @@ godot --headless --path . --script res://tests/smoke.gd
 ```
 
 Las pruebas ejecutan la escena real y verifican controles, movimiento, ataques rodantes, salto, inventario, audio, sprites, progreso de las doce regiones, cofres, coleccionables, guardado, migración y cooperativo. Algunas comprobaciones avanzan colocando al jugador junto a objetivos para probar la lógica, no sustituyen una partida manual.
+
+## Si aparece solo el fondo o una pantalla de carga
+
+Actualiza con `git pull origin main` y ejecuta `sh jugar.sh`. Si vienes de una versión anterior, puedes reconstruir la caché con `godot --headless --editor --import --quit` (o `godot4`). No borres la partida en `user://`. En caso de fallo, copia los errores de la terminal.
 
 ## Rendimiento y límites
 

@@ -1,0 +1,44 @@
+extends SceneTree
+const Scene = preload("res://scenes/main.tscn")
+var failures=0
+
+func _initialize():
+	call_deferred("run")
+
+func check(ok:bool,desc:String):
+	print("PASS " if ok else "FAIL ",desc)
+	if not ok:failures+=1
+
+func frames():
+	for i in range(12):await process_frame
+	await RenderingServer.frame_post_draw
+
+func capture(path:String) -> Image:
+	var img=root.get_texture().get_image()
+	if img!=null and not img.is_empty():
+		img.save_png(path)
+	return img
+
+func diversity(img:Image) -> int:
+	if img==null or img.is_empty():return 0
+	var colors={}
+	for y in range(0,img.get_height(),7):
+		for x in range(0,img.get_width(),7):
+			colors[img.get_pixel(x,y).to_rgba32()]=true
+	return colors.size()
+
+func run():
+	var g=Scene.instantiate()
+	root.add_child(g)
+	await frames()
+	check(g.overlay.visible and g.overlay.get_child_count()>1,"rendered main menu hierarchy")
+	var menu=capture("res://menu-visual.png")
+	check(diversity(menu)>40,"menu framebuffer is not a solid screen")
+	g.new_game()
+	g.set_mode("play")
+	await frames()
+	var level=capture("res://level-visual.png")
+	check(g.hud.visible and is_instance_valid(g.player) and g.camera.is_current(),"play HUD and current camera")
+	check(diversity(level)>100,"level framebuffer contains scenery and sprites")
+	print("VISUAL RESULT: ",4-failures,"/4 passed")
+	quit(1 if failures else 0)

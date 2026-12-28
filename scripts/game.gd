@@ -9,7 +9,9 @@ const Campaign = preload("res://scripts/campaign.gd")
 const WIDTH = Campaign.WIDTH
 const BOSS_ID=Campaign.BOSS_ID
 const PortraitStrip=preload("res://scripts/screenshot_portrait.gd")
-const SCENERY=preload("res://assets/sprites/scenery.webp")
+const Assets=preload("res://scripts/assets.gd")
+const Art=preload("res://scripts/art.gd")
+var SCENERY:Texture2D
 var partner: CharacterBody2D
 var coop = false
 var checkpoint = false
@@ -58,16 +60,22 @@ var platforms: Array = []
 var play_time = 0.0
 
 func _ready():
+	# The boot overlay is part of the scene, independent of script resources.
+	Art.prepare()
+	SCENERY=Assets.texture("res://assets/sprites/scenery.webp")
 	setup_input()
 	build_ui()
 	setup_music()
 	load_region(0)
 	show_menu()
+	var boot=get_node_or_null("BootFallback")
+	if boot!=null:boot.queue_free()
+	print("Odyssey: menú listo; texturas ", "OK" if SCENERY!=null and Art.HEROES!=null and Art.ENEMIES!=null else "modo de reserva")
 
 func setup_music():
 	music=AudioStreamPlayer.new()
 	add_child(music)
-	var song=load("res://assets/audio/odyssey.ogg")
+	var song=Assets.song("res://assets/audio/odyssey.ogg")
 	if song is AudioStreamOggVorbis:
 		song.loop=true
 		music.stream=song
@@ -133,6 +141,7 @@ func make_label(parent: Node, value: String, font_size: int, color = Color("#f2e
 
 func build_ui():
 	ui = CanvasLayer.new()
+	ui.layer=10
 	add_child(ui)
 	hud = Control.new()
 	ui.add_child(hud)
@@ -247,7 +256,7 @@ func show_menu():
 	button(v,"Continuar",continue_game,Save.read().is_empty())
 	button(v,"Controles y opciones",show_controls)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.2.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.2.1  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
 
 func confirm_new_game():
 	if Save.read().is_empty():
@@ -391,6 +400,7 @@ func load_region(index: int):
 	camera.position = Vector2(480,270)
 	camera.position_smoothing_enabled = false
 	world.add_child(camera)
+	camera.make_current()
 	for i in range(Campaign.ENEMY_X.size()):
 		spawn_enemy(Vector2(Campaign.ENEMY_X[i],420),i,false,Campaign.enemy_kind(region,i))
 	boss=spawn_enemy(Vector2(2990,400),BOSS_ID,true,Regions.REGIONS[region].kind)
@@ -665,7 +675,7 @@ func _draw():
 	# Textured 3D scenery is rendered once offline, then layered with 2D parallax.
 	for i in range(10):
 		var x=i*395.0-120+scroll*0.28
-		draw_texture_rect_region(SCENERY,Rect2(x,205,480,245),Rect2(biome*384,0,384,216),Color(0.77,0.82,0.88,0.88))
+		if SCENERY!=null:draw_texture_rect_region(SCENERY,Rect2(x,205,480,245),Rect2(biome*384,0,384,216),Color(0.77,0.82,0.88,0.88))
 	for r in platforms:
 		draw_rect(Rect2(r.position+Vector2(0,5),r.size),soil.darkened(0.72))
 		draw_rect(r,soil.darkened(0.46))

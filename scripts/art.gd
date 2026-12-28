@@ -1,7 +1,12 @@
 extends RefCounted
 # Original Blender sprites rendered offline. The game uses only textured quads.
-const HEROES = preload("res://assets/sprites/heroes.png")
-const ENEMIES = preload("res://assets/sprites/enemies.png")
+const Assets=preload("res://scripts/assets.gd")
+static var HEROES:Texture2D
+static var ENEMIES:Texture2D
+static func prepare():
+	if HEROES==null:HEROES=Assets.texture("res://assets/sprites/heroes.png")
+	if ENEMIES==null:ENEMIES=Assets.texture("res://assets/sprites/enemies.png")
+
 const CELL=112
 const TYPES=["walker","shooter","shield","hopper","charge","storm","dragon"]
 static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,scale:float=1.0,rolling:bool=false):
@@ -12,7 +17,11 @@ static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,
 	var angle=0.0
 	if rolling:angle=fmod(t*0.027,TAU)*facing
 	n.draw_set_transform(Vector2.ZERO,angle,Vector2(facing*scale,scale))
-	n.draw_texture_rect_region(HEROES,Rect2(-42,-49,84,84),Rect2(frame*CELL,id*CELL,CELL,CELL))
+	if HEROES!=null:
+		n.draw_texture_rect_region(HEROES,Rect2(-42,-49,84,84),Rect2(frame*CELL,id*CELL,CELL,CELL))
+	else:
+		n.draw_circle(Vector2(0,-4),19*scale,Color("#34445f") if id==0 else Color("#916d52"))
+		n.draw_circle(Vector2(5,0),9*scale,Color("#eee3c8"))
 	if attacking:
 		n.draw_arc(Vector2(8,0),45 if id==0 else 57,-0.95,0.95,16,Color("#f1be72"),4)
 		n.draw_arc(Vector2(8,0),48 if id==0 else 60,-0.75,0.75,16,Color("#fff6ca"),2)
@@ -29,5 +38,7 @@ static func enemy(n:Node2D,kind:String,facing:int,boss:bool,flash:float,windup:f
 	n.draw_set_transform(Vector2(0,bob),0,Vector2(facing,1))
 	var tint=Color("#ffd29f") if windup>0 else (Color("#ffb0a0") if flash>0 else Color.WHITE)
 	var bottom=31.0 if boss else 16.0
-	n.draw_texture_rect_region(ENEMIES,Rect2(-size/2,bottom-size*0.86,size,size),Rect2(index*CELL,0,CELL,CELL),tint)
+	if ENEMIES!=null:
+		n.draw_texture_rect_region(ENEMIES,Rect2(-size/2,bottom-size*0.86,size,size),Rect2(index*CELL,0,CELL,CELL),tint)
+	else:n.draw_rect(Rect2(-size/4,-size/4,size/2,size/2),Color("#986353"))
 	n.draw_set_transform(Vector2.ZERO)

@@ -21,6 +21,8 @@ func run():
 	root.add_child(g)
 	await process_frame
 	check(g.mode=="menu","main menu launches")
+	check(g.overlay.visible and g.overlay.get_child_count()>0,"menu actually has a visible overlay")
+	check(not is_instance_valid(g.get_node_or_null("BootFallback")),"boot diagnostic removed after startup")
 	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game","run","p2_run"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size()>=2,"keyboard and joypad mapping: "+action)
 	g.new_game()
