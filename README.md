@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.5.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.6.0 — Compañeros de la libertad.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -100,3 +100,22 @@ El bestiario del menú presenta los habitantes y los dos proyectos de cada regi�
 - Pruebas de mecanismos: `godot --headless --path . --script tests/adventure.gd`. Las pruebas verifican estados y movimiento, no sustituyen una partida humana completa.
 
 Los mecanismos ofrecen rutas opcionales dentro de los niveles existentes; las rutas secretas son tramos de plataformas con temporizador, no escenas independientes. La resolución reducida busca dar aspecto retro y reducir trabajo gráfico, sin prometer FPS específicos en hardware antiguo.
+
+## Expansión 0.6.0 — Ocho protagonistas
+
+Se desbloquean por fragmentos al derrotar a los dos jefes de una región y completar sus rescates. En pausa, **Equipo y habilidades** permite escoger un líder y un compañero distintos; en solitario Q/Y intercambia la pareja. En cooperativo cada jugador controla el personaje que le asignaste. El catálogo muestra también los bloqueados, sus habilidades y el requisito para desbloquearlos.
+
+| Protagonista | Fragmentos | Habilidad |
+|---|---:|---|
+| Tux | 0 | Proyectil de hielo; ralentiza a los enemigos |
+| GNU | 0 | Embestida rúnica, onda de magia y cajas rompibles |
+| Beastie (FreeBSD) | 1 | Bola de fuego y destello horizontal con comprobación de colisión |
+| Puffy (OpenBSD) | 3 | Escudo temporal que mitiga el daño |
+| Ferris (Rust) | 4 | Armadura pasiva y ataque de pinzas de área |
+| Gopher (Go) | 6 | Ráfaga triple, velocidad y ataques rápidos |
+| Konqi (KDE) | 8 | Vuelo breve y proyectil arcano |
+| Octocat (GitHub) | 10 | Gancho hacia plataformas elevadas y proyectil alternativo |
+
+F / pulsar stick derecho: habilidad del líder. R / gatillo izquierdo: habilidad de apoyo del compañero en solitario, con enfriamiento independiente. Jugador 2: punto / stick derecho del segundo mando. Los desbloqueos se derivan del progreso guardado, sin compras ni microtransacciones. Las partidas antiguas se migran sin perder sus monedas, fragmentos ni héroes.
+
+Los seis nuevos personajes utilizan 48 poses prerenderizadas originales (reinterpretaciones del universo ficticio, no modelos oficiales). Regeneración: `sh tools/render_allies.sh`. Las habilidades se prueban con `godot --headless --path . --script tests/heroes.gd`. Las cajas de GNU son opcionales, para que no bloqueen a los jugadores que elijan otro equipo. El modo práctica no altera el progreso. Falta equilibrar las habilidades en una partida manual y verificar el rendimiento en hardware real.

@@ -11,6 +11,7 @@ var max_hp = 40
 var facing = -1
 var cooldown = 1.0
 var flash = 0.0
+var frost=0.0
 var windup = 0.0
 var charge_time = 0.0
 var enabled = true
@@ -76,6 +77,8 @@ func _physics_process(delta):
 			cooldown = 1.5 if phase else 2.25
 		if absf(position.x-spawn_x)> (360 if boss else 180):
 			velocity.x = signf(spawn_x-position.x)*75
+	if frost>0:
+		frost=maxf(0,frost-delta);velocity.x*=.42
 	move_and_slide()
 	if position.y>650:
 		position = spawn_position
@@ -94,6 +97,7 @@ func hurt(amount: int):
 		queue_free()
 
 func _draw():
+	if frost>0:draw_arc(Vector2.ZERO,35 if boss else 24,0,TAU,30,Color("#9edbff"),3)
 	preload("res://scripts/art.gd").enemy(self,kind,facing,boss,flash,windup,absf(velocity.x)>10)
 	var w=32 if boss else 19
 	var y=-48 if boss else -28

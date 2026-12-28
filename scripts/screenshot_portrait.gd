@@ -1,9 +1,10 @@
 extends Control
 const Portrait=preload("res://scripts/portrait.gd")
+var ids:Array[int]=[0,1]
 func _ready():
 	custom_minimum_size=Vector2(0,96)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	for id in [0,1]:
+	for id in ids:
 		var p=Node2D.new()
 		p.set_script(Portrait)
 		p.hero=id

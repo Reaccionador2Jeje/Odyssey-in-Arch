@@ -4,10 +4,12 @@ const Assets=preload("res://scripts/assets.gd")
 static var HEROES:Texture2D
 static var ENEMIES:Texture2D
 static var MOTION:Texture2D
+static var ALLIES:Texture2D
 static func prepare():
 	if HEROES==null:HEROES=Assets.texture("res://assets/sprites/heroes.png")
 	if ENEMIES==null:ENEMIES=Assets.texture("res://assets/sprites/enemies.png")
 	if MOTION==null:MOTION=Assets.texture("res://assets/sprites/motion_v5.webp")
+	if ALLIES==null:ALLIES=Assets.texture("res://assets/sprites/allies_v6.webp")
 
 const CELL=112
 const TYPES=["walker","shooter","shield","hopper","charge","storm","dragon"]
@@ -21,7 +23,12 @@ static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,
 	elif swimming:angle=facing*.35
 	elif riding:angle=sin(t*.008)*.065
 	n.draw_set_transform(Vector2.ZERO,angle,Vector2(facing*scale*shape.x,scale*shape.y))
-	if MOTION!=null and (moving or air or attacking or swimming or riding or injured):
+	if id>=2 and ALLIES!=null:
+		var pose=7 if injured else (5 if attacking else (6 if air or swimming or riding else (1+int(t/95)%4 if moving else 0)))
+		n.draw_texture_rect_region(ALLIES,Rect2(-42,-49,84,84),Rect2(pose*CELL,(id-2)*CELL,CELL,CELL))
+	elif id>=2:
+		n.draw_circle(Vector2(0,-7),19,preload("res://scripts/heroes.gd").color(id))
+	elif MOTION!=null and (moving or air or attacking or swimming or riding or injured):
 		var pose=14 if injured else (15 if attacking else (10+int(t/140)%2 if swimming else (13 if riding else ((9 if falling else 8) if air else int(t/70)%8))))
 		n.draw_texture_rect_region(MOTION,Rect2(-42,-49,84,84),Rect2(pose*CELL,id*CELL,CELL,CELL))
 	elif HEROES!=null:

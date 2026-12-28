@@ -1,0 +1,23 @@
+extends RefCounted
+# Original gameplay interpretations of community mascots.
+# name, special, description, required fragments, speed, jump, melee, cooldown, tint
+const DATA=[
+	["Tux","Ráfaga polar","Proyectil de hielo que ralentiza al enemigo.",0,250,620,18,1.8,"9edbff"],
+	["GNU","Embestida rúnica","Carga, ondas mágicas y rompe cajas pesadas.",0,210,600,27,2.5,"e1a878"],
+	["Beastie","Salto de llamas","Destello hacia delante y bola de fuego.",1,245,610,21,2.7,"ff6655"],
+	["Puffy","Escudo de espinas","Escudo temporal y contraataque cercano.",3,210,600,19,4.5,"f8d36b"],
+	["Ferris","Pinza acorazada","Armadura pasiva; corte doble y fuerte.",4,205,590,29,2.2,"ed8551"],
+	["Gopher","Ráfaga veloz","Gran velocidad y tres golpes a distancia.",6,310,620,16,1.6,"75cee8"],
+	["Konqi","Vuelo arcano","Vuelo breve y magia de energía verde.",8,235,610,21,3.8,"a0e17b"],
+	["Octocat","Gancho flexible","Se engancha a plataformas elevadas.",10,260,625,20,2.2,"b1a7e7"]
+]
+static func unlocked(fragments:int)->Array[int]:
+	var result:Array[int]=[]
+	for i in range(DATA.size()):
+		if fragments>=DATA[i][3]:result.append(i)
+	return result
+static func valid(id:int,fragments:int)->bool:
+	return id>=0 and id<DATA.size() and fragments>=DATA[id][3]
+static func title(id:int)->String:return DATA[clampi(id,0,7)][0]
+static func skill(id:int)->String:return DATA[clampi(id,0,7)][1]
+static func color(id:int)->Color:return Color(DATA[clampi(id,0,7)][8])

@@ -23,6 +23,7 @@ var active=true
 var phase=0
 var windup=0.0
 var flash=0.0
+var frost=0.0
 var cooldown=0.8
 var attack_count=0
 var recovery=0.0
@@ -135,6 +136,8 @@ func _physics_process(delta):
 				windup=.90-phase*.17;cooldown=1.2-phase*.22
 	if absf(position.x-spawn_position.x)>135:
 		velocity.x=signf(spawn_position.x-position.x)*110
+	if frost>0:
+		frost=maxf(0,frost-delta);velocity.x*=.42
 	move_and_slide()
 	if position.y>650:position=spawn_position;velocity=Vector2.ZERO
 	queue_redraw()
@@ -148,6 +151,7 @@ func hurt(amount:int):
 		active=false;defeated.emit(self);queue_free()
 
 func _draw():
+	if frost>0:draw_arc(Vector2.ZERO,35 if boss else 24,0,TAU,30,Color("#9edbff"),3)
 	draw_set_transform(Vector2(0,height/2),0,Vector2(1,.22))
 	draw_circle(Vector2.ZERO,radius,Color(0.03,.04,.05,.48))
 	draw_set_transform(Vector2.ZERO)
