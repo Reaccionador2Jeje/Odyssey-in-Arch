@@ -9,7 +9,13 @@ const DATA=[
 	["Ferris","Pinza acorazada","Armadura pasiva; corte doble y fuerte.",4,205,590,29,2.2,"ed8551"],
 	["Gopher","Ráfaga veloz","Gran velocidad y tres golpes a distancia.",6,310,620,16,1.6,"75cee8"],
 	["Konqi","Vuelo arcano","Vuelo breve y magia de energía verde.",8,235,610,21,3.8,"a0e17b"],
-	["Octocat","Gancho flexible","Se engancha a plataformas elevadas.",10,260,625,20,2.2,"b1a7e7"]
+	["Octocat","Gancho flexible","Se engancha a plataformas elevadas.",10,260,625,20,2.2,"b1a7e7"],
+	["Penny","Torbellino polar","Tres ráfagas heladas y salto reforzado.",14,280,640,20,2.3,"8edfff"],
+	["Archie","Salto relámpago","Impulso veloz y descarga en abanico.",16,315,645,19,2.2,"f4a65d"],
+	["Geeko","Camuflaje","Se vuelve inmune brevemente y contraataca.",18,260,610,22,3.5,"8de77b"],
+	["Kali","Aliento del portal","Lluvia de fuego y vuelo temporal.",20,245,630,31,4.0,"c392ff"],
+	["Nix","Reescritura","Onda de archivos que ralentiza a los enemigos.",22,235,630,23,2.8,"9ab6ff"],
+	["Vivi","Sello de libertad","Protege, cura y lanza una onda de energía.",24,270,650,26,5.0,"f6c3ff"]
 ]
 static func unlocked(fragments:int)->Array[int]:
 	var result:Array[int]=[]
@@ -18,6 +24,6 @@ static func unlocked(fragments:int)->Array[int]:
 	return result
 static func valid(id:int,fragments:int)->bool:
 	return id>=0 and id<DATA.size() and fragments>=DATA[id][3]
-static func title(id:int)->String:return DATA[clampi(id,0,7)][0]
-static func skill(id:int)->String:return DATA[clampi(id,0,7)][1]
-static func color(id:int)->Color:return Color(DATA[clampi(id,0,7)][8])
+static func title(id:int)->String:return DATA[clampi(id,0,DATA.size()-1)][0]
+static func skill(id:int)->String:return DATA[clampi(id,0,DATA.size()-1)][1]
+static func color(id:int)->Color:return Color(DATA[clampi(id,0,DATA.size()-1)][8])

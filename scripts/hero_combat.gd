@@ -53,7 +53,7 @@ func hit_area(actor:CharacterBody2D,radius:float,damage:int,hero:int,frost:float
 func use(actor:CharacterBody2D,id:int=-1,support:bool=false)->bool:
 	if not is_instance_valid(actor) or actor.downed or actor.external_motion:return false
 	if id<0:id=actor.hero
-	if not Heroes.valid(id,game.fragments):return false
+	if not Heroes.valid(id,game.hero_progress()):return false
 	if support:
 		if assist_cd>0:return false
 		assist_cd=5.5
@@ -98,6 +98,26 @@ func use(actor:CharacterBody2D,id:int=-1,support:bool=false)->bool:
 			if anchor!=Vector2.ZERO and not support:
 				actor.grapple_target=anchor;actor.grapple_time=.8
 			else:fire(origin,d,24,id,0,.65,540)
+		8:
+			for angle in [-.24,0.0,.24]:fire(origin,d.rotated(angle),18,id,2.4,.9,470)
+			if not support:actor.velocity.y=-420
+		9:
+			if not support:actor.speed_boost=2.0;actor.velocity.y=-360
+			for angle in [-.4,-.2,0.0,.2,.4]:fire(origin,d.rotated(angle),12,id,0,.75,600)
+		10:
+			actor.invulnerable=maxf(actor.invulnerable,2.0)
+			hit_area(actor,130,30,id)
+		11:
+			actor.flight_time=maxf(actor.flight_time,1.8);actor.velocity.y=-420
+			for angle in [-.36,-.18,0.0,.18,.36]:fire(origin,d.rotated(angle),22,id,0,1.25,490)
+		12:
+			hit_area(actor,175,36,id,3.0)
+			fire(origin,-d,23,id,2.5);fire(origin,d,23,id,2.5)
+		13:
+			actor.shield_time=maxf(actor.shield_time,2.5)
+			actor.hp=mini(actor.max_hp,actor.hp+12)
+			hit_area(actor,155,40,id)
+
 	game.emit_fx(actor.position,Heroes.color(id),13)
 	game.play_sfx("launch")
 	game.toast((Heroes.title(id)+" · apoyo: " if support else Heroes.title(id)+" · ")+Heroes.skill(id))

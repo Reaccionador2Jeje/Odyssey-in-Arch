@@ -60,6 +60,7 @@ import re
 cast=open(os.path.join(ROOT,"scripts","cast.gd")).read().split("const ALLIES")[0]
 specs=re.findall(r'\["([^"]+)","([^"]+)","([^"]+)","([0-9a-f]+)","([^"]+)"\]',cast)
 for i,(name,epithet,kind,hexcolor,pattern) in enumerate(specs):
+ if (os.environ.get("ODYSSEY_EXPANSION") and i<24) or (not os.environ.get("ODYSSEY_EXPANSION") and i>=24):continue
  rgb=tuple(int(hexcolor[j:j+2],16)/255 for j in (0,2,4))
  s=setup(192,192,5.6,(0,0,2.25),(3,-12,5.1));s.cycles.samples=8
  a=mat("Enamel",rgb,.13);b=mat("Steel",tuple(v*.28+.035 for v in rgb),.17);c=mat("Core",tuple(min(1,v*.55+.5) for v in rgb))
@@ -106,6 +107,29 @@ for i,(name,epithet,kind,hexcolor,pattern) in enumerate(specs):
    box((d*1.21,0,2.14),(.64,.74,1.75),b,.12)
    cone((d*.67,0,3.73),.26,.65,c)
   for j in range(3):box((0,-.59,1.45+j*.26),(1.1,.12,.12),c)
+ if i>=24:
+  # Add distinct silhouette modules to each original machine.
+  module=(i-24)%6
+  if module==0:
+   for d in [-1,1]:
+    o=box((d*1.31,.11,2.7),(.26,.7,1.65),c);o.rotation_euler[1]=d*.55
+    sphere((d*1.65,-.02,3.23),(.23,.23,.23),eye)
+  elif module==1:
+   for d in [-1,1]:
+    o=box((d*.94,.10,2.25),(.25,1.15,.75),c,.07);o.rotation_euler[2]=d*.45
+    cone((d*.98,.10,3.68),.16,1.1,a,5)
+  elif module==2:
+   for d in [-1,1]:sphere((d*1.52,0,2.05),(.43,.46,.73),b)
+   box((0,-.94,1.7),(.95,.16,.55),c,.05)
+  elif module==3:
+   for d in [-1,1]:
+    o=cone((d*1.49,0,2.80),.38,1.25,c,6);o.rotation_euler[1]=d*.45
+  elif module==4:
+   for d in [-1,1]:box((d*.88,-.72,1.75),(.45,.20,1.04),c,.06)
+   cone((0,.01,4.0),.29,.64,b,6)
+  else:
+   box((0,.52,2.22),(2.20,.30,.44),c,.06)
+   for d in [-1,1]:sphere((d*1.24,.25,2.22),(.29,.29,.33),eye)
  if kind!="dragon":
   for d in [-1,1]:
    box((d*.53,0,.66),(.58,.75,.68),b,.08);box((d*.53,-.15,.23),(.84,1.0,.35),a,.08)

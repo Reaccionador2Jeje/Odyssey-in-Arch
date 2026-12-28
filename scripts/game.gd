@@ -19,6 +19,20 @@ var party_lead=0
 var party_companion=1
 var party_selected=0
 var party_edit_leader=true
+var legacy_fragments=0
+var ng_level=0
+var rush_active=false
+var rush_wave=0
+var rush_limit=12
+var rush_best=0
+var rush_pending=false
+var rush_hp=100
+var rush_partner_hp=100
+var rush_potions=3
+var expansion_world:Texture2D
+var expansion_depth:Texture2D
+var expansion_terrain:Texture2D
+var expansion_props:Texture2D
 var follower: Node2D
 const Adventure=preload("res://scripts/adventure.gd")
 const WorldMap=preload("res://scripts/world_map.gd")
@@ -156,7 +170,7 @@ func refresh_music():
 		var near_boss=nearest_boss()
 		if mode in ["play","story"]:
 			var special=adventure.music() if adventure!=null else ""
-			set_music(("final" if near_boss==boss and region==11 else "boss") if is_instance_valid(near_boss) else (special if special!="" else "region_%d"%region))
+			set_music(("final" if near_boss==boss and region in [11,Regions.REGIONS.size()-1] else "boss") if is_instance_valid(near_boss) else (special if special!="" else "region_%d"%int(Regions.REGIONS[region].get("music",region))))
 	music_target_db=-22.0 if mode in ["pause","inventory","map","dead","party"] else -11.0
 
 func update_music_fade(delta:float):
@@ -379,17 +393,17 @@ func show_menu():
 	button(v,"Controles y opciones",show_controls)
 	button(v,"Reparto y bestiario",show_cast)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.6.2  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.7.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
 
 func show_cast(page:int=0):
 	set_mode("controls")
 	var idx=clampi(page,0,Regions.REGIONS.size()-1)
-	var v=menu_box("Reparto y bestiario",Regions.REGIONS[idx].name+"  ·  "+str(idx+1)+"/12")
+	var v=menu_box("Reparto y bestiario",Regions.REGIONS[idx].name+"  ·  "+str(idx+1)+"/"+str(Regions.REGIONS.size()))
 	for character in Cast.ALLIES[idx]:make_label(v,character,17)
 	make_label(v,Cast.name_for(idx,true),17,Color("#f0bd88"))
 	make_label(v,Cast.name_for(idx),17,Color("#f0bd88"))
-	focus_button(button(v,"Siguiente región",func():show_cast((idx+1)%12)))
-	button(v,"Anterior región",func():show_cast((idx+11)%12))
+	focus_button(button(v,"Siguiente región",func():show_cast((idx+1)%Regions.REGIONS.size())))
+	button(v,"Anterior región",func():show_cast((idx+Regions.REGIONS.size()-1)%Regions.REGIONS.size()))
 	button(v,"Protagonistas",func():show_party(true))
 	button(v,"Volver",show_menu)
 
@@ -402,8 +416,12 @@ func confirm_new_game():
 	focus_button(button(v,"Cancelar",show_menu))
 	button(v,"Empezar desde cero",new_game)
 
-func new_game():
-	practice=false
+func hero_progress()->int:
+	return maxi(fragments,legacy_fragments)
+
+func new_game(plus:bool=false):
+	practice=false; rush_active=false; rush_pending=false
+	if not plus:legacy_fragments=0;ng_level=0;rush_best=0
 	secret_log.clear()
 	party_lead=0;party_companion=1;party_selected=0;party_edit_leader=true
 	coins=0; potions=3; power=0; rescued_total=0; fragments=0; completed=false; play_time=0
@@ -427,8 +445,8 @@ func show_story():
 	var data=Regions.REGIONS[region]
 	intro_pages.assign(str(data.intro).split("\n"))
 	if not practice:
-		for i in range(2,8):
-			if fragments==Heroes.DATA[i][3]:
+		for i in range(2,Heroes.DATA.size()):
+			if fragments==Heroes.DATA[i][3] and fragments>legacy_fragments:
 				intro_pages.push_front("¡"+Heroes.title(i)+" se une como compañero! "+Heroes.DATA[i][2]+(" El jugador 2 lo controla." if coop else " Pulsa Q/Y para controlarlo; T o Pausa > Equipo para elegir a cualquiera.").replace("  "," "))
 	intro_pages.append(Cast.ALLIES[region][0]+": ¡"+Cast.boss(region,true)[0]+" y "+Cast.boss(region)[0]+" custodian los portales!")
 	if region==0:
@@ -452,25 +470,37 @@ func advance_story():
 	if stage_page>=intro_pages.size():set_mode("play")
 	else:story_page()
 
-func show_map(travel:bool=false):
+func map_frontier()->int:
+	if practice:
+		var saved=Save.read()
+		if not saved.is_empty():return clampi(int(saved.get("region",region)),0,Regions.REGIONS.size()-1)
+	return maxi(region,mini(Regions.REGIONS.size()-1,fragments-(1 if completed else 0)))
+
+func show_map(travel:bool=false,page:int=-1):
 	set_mode("map")
-	var v=menu_box("Mapa de regiones","Fragmentos %d / 12"%fragments)
+	var page_index=clampi(region/12 if page<0 else page,0,1)
+	var v=menu_box("Mapa de regiones","Fragmentos %d / %d · Capítulo %d/2"%[fragments,Regions.REGIONS.size(),page_index+1])
+	v.add_theme_constant_override("separation",3)
 	var atlas=WorldMap.new()
-	atlas.current=region;atlas.selected=region;atlas.completed=completed
+	atlas.current=region;atlas.page=page_index;atlas.selected=clampi(region,page_index*12,page_index*12+11);atlas.completed=completed
+	atlas.unlocked_to=map_frontier()
 	v.add_child(atlas)
-	var detail=make_label(v,Regions.REGIONS[region].name+" · "+Adventure.NAMES[Adventure.TYPES[region]],17)
-	map_selected=region
-	var enter=button(v,"Entrar a "+Regions.REGIONS[region].name,func():map_enter(travel))
+	map_selected=atlas.selected
+	var detail=make_label(v,Regions.REGIONS[map_selected].name+" · "+Adventure.NAMES[Adventure.TYPES[map_selected]],17)
+	var enter=button(v,"Entrar a "+Regions.REGIONS[map_selected].name,func():map_enter(travel),map_selected>atlas.unlocked_to)
 	atlas.chosen.connect(func(idx):
 		map_selected=idx
+		enter.disabled=idx>atlas.unlocked_to
 		detail.text=Regions.REGIONS[idx].name+" · "+Adventure.NAMES[Adventure.TYPES[idx]]+" · Secretos %d/2"%secret_log.get(str(idx),[]).size()
 		enter.text=("Repetir (práctica): " if idx<region else "Entrar a ")+Regions.REGIONS[idx].name
 	)
 	focus_button(enter)
+	button(v,"Capítulo "+str(2-page_index),func():show_map(travel,1-page_index))
 	button(v,"Volver",func():show_ending() if completed else (show_story() if travel else set_mode("play")))
 
 func map_enter(travel:bool):
-	if map_selected<region or completed:
+	if map_selected<0 or map_selected>map_frontier():return
+	if map_selected!=region or completed:
 		if not practice:save_game()
 		practice=true
 		load_region(map_selected);completed=false;show_story()
@@ -478,19 +508,28 @@ func map_enter(travel:bool):
 	else:set_mode("play")
 
 func show_pause():
+	if rush_active:
+		set_mode("pause")
+		var rv=menu_box("Supervivencia de jefes","Combate %d/%d"%[rush_wave+1,rush_limit])
+		focus_button(button(rv,"Continuar",func():set_mode("play")))
+		button(rv,"Equipo y habilidades",func():show_party())
+		button(rv,"Salir a la campaña",continue_game)
+		return
 	set_mode("pause")
 	var v = menu_box("Pausa",Regions.REGIONS[region].name)
+	v.add_theme_constant_override("separation",3)
 	focus_button(button(v,"Continuar",func():set_mode("play")))
 	button(v,"Finalizar práctica" if practice else "Guardar partida",func():continue_game() if practice else pause_save())
 	button(v,"Inventario",show_inventory)
 	button(v,"Equipo y habilidades",func():show_party())
 	button(v,"Mapa de regiones",show_map)
+	if fragments>=Regions.BASE_COUNT and not practice:button(v,"Supervivencia de jefes",start_rush)
 	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_pause())
 	button(v,"Menú principal",func():save_game();practice=false;show_menu())
 
 func apply_party():
-	if not Heroes.valid(party_lead,fragments):party_lead=0
-	if not Heroes.valid(party_companion,fragments) or party_companion==party_lead:
+	if not Heroes.valid(party_lead,hero_progress()):party_lead=0
+	if not Heroes.valid(party_companion,hero_progress()) or party_companion==party_lead:
 		party_companion=1 if party_lead!=1 else 0
 	if is_instance_valid(player):
 		player.hero=party_lead;player.ally_hero=party_companion
@@ -511,7 +550,7 @@ func swap_party():
 	toast(Heroes.title(party_lead)+" al frente")
 
 func set_party_member(id:int,lead:bool)->bool:
-	if not Heroes.valid(id,fragments):return false
+	if not Heroes.valid(id,hero_progress()):return false
 	if lead:
 		if id==party_companion:party_companion=party_lead
 		party_lead=id
@@ -524,15 +563,15 @@ func set_party_member(id:int,lead:bool)->bool:
 
 # A newly earned hero joins the active pair immediately; previous heroes stay unlocked.
 func recruit_after_fragment(previous:int):
-	for id in Heroes.unlocked(fragments):
-		if not Heroes.valid(id,previous):
+	for id in Heroes.unlocked(hero_progress()):
+		if not Heroes.valid(id,maxi(previous,legacy_fragments)):
 			party_companion=id
 			party_selected=id
 			party_edit_leader=true
 
 func show_party(catalogue:bool=false):
 	set_mode("controls" if catalogue else "party")
-	var v=menu_box("Catálogo (solo consulta)" if catalogue else "Equipo  ·  %d/8 disponibles"%Heroes.unlocked(fragments).size(),"J1: "+Heroes.title(party_lead)+"   |   "+("J2: " if coop else "Compañero: ")+Heroes.title(party_companion))
+	var v=menu_box("Catálogo (solo consulta)" if catalogue else "Equipo · %d/%d disponibles"%[Heroes.unlocked(hero_progress()).size(),Heroes.DATA.size()],"J1: "+Heroes.title(party_lead)+"   |   "+("J2: " if coop else "Compañero: ")+Heroes.title(party_companion))
 	if not catalogue:
 		var roles=HBoxContainer.new();v.add_child(roles)
 		for lead in [true,false]:
@@ -542,6 +581,8 @@ func show_party(catalogue:bool=false):
 			role.size_flags_horizontal=Control.SIZE_EXPAND_FILL;role.custom_minimum_size.y=32
 			role.pressed.connect(func():party_edit_leader=lead;show_party())
 			roles.add_child(role)
+	var hero_page=0 if party_selected<8 else 1
+	v.add_theme_constant_override("separation",5)
 	var grid=GridContainer.new();grid.columns=2;v.add_child(grid)
 	var description=HBoxContainer.new();v.add_child(description)
 	var portrait=TextureRect.new();portrait.custom_minimum_size=Vector2(58,58)
@@ -556,15 +597,19 @@ func show_party(catalogue:bool=false):
 		party_selected=id
 		var data=Heroes.DATA[id]
 		var texture=AtlasTexture.new()
-		texture.atlas=Art.HEROES if id<2 else Art.ALLIES
-		texture.region=Rect2(0,(id if id<2 else id-2)*112,112,112)
+		texture.atlas=Art.HEROES if id<2 else (Art.ALLIES if id<8 else Art.SECRETS)
+		texture.region=Rect2(0,(id if id<2 else (id-2 if id<8 else id-8))*112,112,112)
+		if id>=8 and not Heroes.valid(id,hero_progress()):
+			portrait.texture=null
+			detail.text="Personaje secreto · completa el capítulo extra (%d fragmentos)"%data[3]
+			return
 		portrait.texture=texture
-		detail.text=data[1]+" — "+data[2]+(" · Requiere %d fragmentos"%data[3] if not Heroes.valid(id,fragments) else "")
-	for i in range(Heroes.DATA.size()):
+		detail.text=data[1]+" — "+data[2]+(" · Requiere %d fragmentos"%data[3] if not Heroes.valid(id,hero_progress()) else "")
+	for i in range(hero_page*8,mini(hero_page*8+8,Heroes.DATA.size())):
 		var b=Button.new();b.name="HeroChoice_%d"%i
-		var available=Heroes.valid(i,fragments)
+		var available=Heroes.valid(i,hero_progress())
 		var badge=" [J1]" if i==party_lead else ((" [J2]" if coop else " [Apoyo]") if i==party_companion else "")
-		b.text=Heroes.title(i)+(badge if available else "  ·  %d frag."%Heroes.DATA[i][3])
+		b.text=(Heroes.title(i) if available or i<8 else "???")+(badge if available else "  ·  %d frag."%Heroes.DATA[i][3])
 		b.custom_minimum_size=Vector2(275,32);b.add_theme_font_size_override("font_size",18)
 		b.modulate=Heroes.color(i) if available else Color("#a9a5a3")
 		grid.add_child(b);choices.append(b)
@@ -575,12 +620,14 @@ func show_party(catalogue:bool=false):
 			if not catalogue and set_party_member(i,party_edit_leader):show_party()
 		)
 	refresh.call(clampi(party_selected,0,Heroes.DATA.size()-1))
-	focus_button(choices[party_selected])
+	focus_button(choices[party_selected-hero_page*8])
+	var page_button=button(v,"Héroes secretos ▶" if hero_page==0 else "◀ Héroes originales",func():party_selected=8 if hero_page==0 else 0;show_party(catalogue))
+	page_button.name="HeroPage"
 	if catalogue:
 		button(v,"Volver",show_cast)
 	else:
 		button(v,"Volver a jugar",func():set_mode("play"))
-		make_label(v,"Elige un héroe para equiparlo. Esc / Start: volver.",14)
+		
 
 func pause_save():
 	save_game();show_pause()
@@ -588,6 +635,11 @@ func pause_save():
 func show_inventory():
 	set_mode("inventory")
 	var v = menu_box("Mochila","Objetos y mejoras")
+	if rush_active:
+		make_label(v,"Pociones disponibles: %d"%potions,20)
+		focus_button(button(v,"Usar poción (+40 salud)",func():use_potion();show_inventory(),potions==0 or player.hp==player.max_hp))
+		button(v,"Volver a la arena",func():set_mode("play"))
+		return
 	make_label(v,"Monedas: %d     Pociones: %d     Fragmentos: %d"%[coins,potions,fragments],20)
 	make_label(v,"Ataque +%d • Armadura %d • Rescatados: %d / %d"%[power*5,armor,rescued_total,Regions.REGIONS.size()*3],18)
 	focus_button(button(v,"Usar poción (+40 salud)",func():use_potion();show_inventory(),potions==0 or player.hp==player.max_hp))
@@ -605,6 +657,11 @@ func load_region(index: int):
 		remove_child(world)
 		world.queue_free()
 	region = clampi(index,0,Regions.REGIONS.size()-1)
+	if region>=12 and expansion_world==null:
+		expansion_world=Assets.texture("res://assets/sprites/world_v7.webp")
+		expansion_depth=Assets.texture("res://assets/sprites/depth_v7.webp")
+		expansion_terrain=Assets.texture("res://assets/sprites/tile_v7.webp")
+		expansion_props=Assets.texture("res://assets/sprites/prop_v7.webp")
 	rescued.clear(); dead.clear(); boss_dead=false; miniboss_dead=false; enemies.clear(); shots.clear()
 	partner=null;follower=null
 	checkpoint=false;chest_open=false;effects.clear();picked.clear();coin_positions.clear()
@@ -695,7 +752,8 @@ func spawn_colossus(x:float,id:int,minor:bool):
 	e.position=Campaign.stand(region,x,e.height/2)
 	e.target=player;e.alternate=partner
 	e.hp=roundi((180+region*20 if minor else 280+region*29)*(1.25 if coop else 1.0))
-	if region==11 and not minor:e.hp=720 if not coop else 900
+	if region in [11,23] and not minor:e.hp=(720 if region==11 else 1150) if not coop else (900 if region==11 else 1450)
+	e.hp=roundi(e.hp*(1.0+ng_level*.30))
 	e.max_hp=e.hp
 	e.defeated.connect(func(enemy):enemy_defeated(enemy,id))
 	e.shoot.connect(func(origin,direction,damage):add_boss_shot(origin,direction,damage,e.tint,e.phase))
@@ -719,6 +777,18 @@ func spawn_enemy(pos: Vector2, id: int, is_boss: bool, kind: String) -> Characte
 	return e
 
 func enemy_defeated(enemy, id: int):
+	if rush_active and enemy.boss:
+		if rush_pending:return
+		rush_pending=true
+		rush_best=maxi(rush_best,rush_wave+1)
+		var progress=Save.read()
+		if not progress.is_empty():
+			progress["rush_best"]=rush_best;Save.write(progress)
+		rush_hp=mini(100,player.hp+12)
+		rush_partner_hp=mini(100,partner.hp+12) if is_instance_valid(partner) else 100
+		rush_potions=potions
+		call_deferred("advance_rush")
+		return
 	if not dead.has(id): dead.append(id)
 	if enemy.boss:
 		if id==MIDBOSS_ID:miniboss_dead=true
@@ -776,6 +846,7 @@ func interact(actor=null):
 		toast("¡Compañero reanimado!")
 		update_hud()
 		return
+	if rush_active:return
 	if not checkpoint and actor.position.distance_to(Campaign.CHECKPOINT)<85:
 		checkpoint=true
 		play_sfx("checkpoint")
@@ -807,7 +878,8 @@ func interact(actor=null):
 		var previous_fragments=fragments
 		fragments+=1
 		recruit_after_fragment(previous_fragments)
-		if region==Regions.REGIONS.size()-1:
+		if region in [Regions.BASE_COUNT-1,Regions.REGIONS.size()-1]:
+			apply_party()
 			completed=true
 			save_game()
 			show_ending()
@@ -824,22 +896,84 @@ func interact(actor=null):
 
 func show_ending():
 	set_mode("ending")
-	var v = menu_box("¡Los pueblos son libres!","Los portales se han cerrado")
-	make_label(v,Regions.REGIONS[-1].end,17)
-	make_label(v,"Rescatados: %d / %d     Fragmentos: %d / %d"%[rescued_total,Regions.REGIONS.size()*3,fragments,Regions.REGIONS.size()],20)
-	make_label(v,"Tiempo de juego: %d min"%int(play_time/60),17)
+	var full=region>=Regions.REGIONS.size()-1 and fragments>=Regions.REGIONS.size()
+	var v=menu_box("¡Final verdadero!" if full else "¡Los pueblos son libres!","La red de portales se ha cerrado" if full else "Capítulo I terminado · el mundo continúa")
+	var l=make_label(v,"Kali y sus amigos han liberado los veinticuatro pueblos del archipiélago." if full else "Kali: Aún queda una segunda red de portales. ¿Exploramos juntos?",16)
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	make_label(v,"Rescatados: %d · Fragmentos: %d/%d · NG+ %d"%[rescued_total,fragments,Regions.REGIONS.size(),ng_level],16)
+	if not full and fragments>=Regions.BASE_COUNT:
+		focus_button(button(v,"Continuar capítulo II · 12 regiones",start_postgame))
+	var survival_button=button(v,"Supervivencia de jefes · récord %d"%rush_best,start_rush)
+	if full:focus_button(survival_button)
+	button(v,"Nueva partida+ (conservar héroes)",confirm_plus)
 	button(v,"Mapamundi · práctica",func():show_map())
-	focus_button(button(v,"Menú principal",show_menu))
+	button(v,"Menú principal",show_menu)
+
+func start_postgame():
+	if not completed or region!=Regions.BASE_COUNT-1 or fragments<Regions.BASE_COUNT:return
+	completed=false;practice=false
+	load_region(Regions.BASE_COUNT)
+	save_game();show_story()
+
+func confirm_plus():
+	set_mode("confirm")
+	var v=menu_box("Nueva partida+","Reinicia la campaña, conserva héroes y aumenta la dificultad.")
+	focus_button(button(v,"Cancelar",show_ending))
+	button(v,"Comenzar NG+",start_plus)
+
+func start_plus():
+	legacy_fragments=hero_progress()
+	ng_level=mini(99,ng_level+1)
+	var old_lead=party_lead
+	var old_companion=party_companion
+	selected_coop=coop
+	new_game(true)
+	party_lead=old_lead;party_companion=old_companion
+	apply_party();save_game();show_story()
+
+func start_rush():
+	if fragments<Regions.BASE_COUNT:return
+	save_game()
+	rush_limit=24 if fragments>=24 else 12
+	rush_active=true;practice=true;rush_pending=false;rush_wave=0
+	rush_hp=100;rush_partner_hp=100;rush_potions=3;coins=0
+	load_rush_wave()
+
+func load_rush_wave():
+	load_region(rush_wave)
+	for e in enemies:
+		if is_instance_valid(e) and e!=boss:
+			e.active=false;e.queue_free()
+	enemies=[boss];miniboss=null
+	boss_dead=false;miniboss_dead=true
+	boss.hp=roundi(boss.max_hp*.85);boss.max_hp=boss.hp
+	boss.position=Campaign.stand(region,3910,boss.height/2);boss.spawn_position=boss.position
+	player.position=Campaign.stand(region,3650,25);player.hp=maxi(1,rush_hp)
+	if is_instance_valid(partner):
+		partner.position=Campaign.stand(region,3590,25);partner.hp=maxi(1,rush_partner_hp)
+	potions=rush_potions;shots.clear();adventure.finished=true
+	set_mode("play")
+	toast("Supervivencia %d/%d: %s"%[rush_wave+1,rush_limit,boss.project])
+
+func advance_rush():
+	if not rush_active:return
+	rush_wave+=1;rush_pending=false
+	if rush_wave>=rush_limit:
+		rush_active=false
+		set_mode("ending")
+		var v=menu_box("¡Supervivencia completada!","Has derrotado %d jefes consecutivos."%rush_limit)
+		focus_button(button(v,"Volver a la campaña",continue_game))
+	else:load_rush_wave()
 
 func save_game():
 	if not is_instance_valid(player) or practice:return
 	if adventure!=null:secret_log[str(region)]=adventure.found.duplicate()
-	var data = {"version":6,"party_lead":player.hero,"party_companion":party_companion,"broken_crates":hero_combat.broken if hero_combat!=null else [],"coop":coop,"armor":armor,"partner_hp":partner.hp if is_instance_valid(partner) else 100,"checkpoint":checkpoint,"chest":chest_open,"picked":picked,"secret_log":secret_log,"feature_done":adventure.finished if adventure!=null else false,"secrets":adventure.found if adventure!=null else [],"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"miniboss_dead":miniboss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
+	var data = {"version":7,"legacy_fragments":legacy_fragments,"ng_level":ng_level,"rush_best":rush_best,"party_lead":player.hero,"party_companion":party_companion,"broken_crates":hero_combat.broken if hero_combat!=null else [],"coop":coop,"armor":armor,"partner_hp":partner.hp if is_instance_valid(partner) else 100,"checkpoint":checkpoint,"chest":chest_open,"picked":picked,"secret_log":secret_log,"feature_done":adventure.finished if adventure!=null else false,"secrets":adventure.found if adventure!=null else [],"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"miniboss_dead":miniboss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
 	if Save.write(data): toast("Partida guardada")
 	else: toast("No se pudo guardar")
 
 func continue_game():
-	practice=false
+	practice=false; rush_active=false; rush_pending=false
 	var data = Save.read()
 	if data.is_empty(): return
 	secret_log=data.get("secret_log",{}) if data.get("secret_log",{}) is Dictionary else {}
@@ -849,7 +983,10 @@ func continue_game():
 	coop=bool(data.get("coop",false))
 	setup_input()
 	armor=clampi(int(data.get("armor",0)),0,3)
-	fragments=clampi(int(data.get("fragments",0)),0,12)
+	fragments=clampi(int(data.get("fragments",0)),0,Regions.REGIONS.size())
+	legacy_fragments=clampi(int(data.get("legacy_fragments",0)),0,Regions.REGIONS.size())
+	ng_level=clampi(int(data.get("ng_level",0)),0,99)
+	rush_best=clampi(int(data.get("rush_best",0)),0,24)
 	party_lead=int(data.get("party_lead",data.get("hero",0)))
 	party_companion=int(data.get("party_companion",1 if party_lead!=1 else 0))
 	# Upgrade v5 saves that never changed the original pair. Do not override a custom team.
@@ -857,8 +994,8 @@ func continue_game():
 		party_companion=Heroes.unlocked(fragments)[-1]
 	party_selected=party_companion
 	party_edit_leader=true
-	if not Heroes.valid(party_lead,fragments):party_lead=0
-	if not Heroes.valid(party_companion,fragments) or party_companion==party_lead:party_companion=1 if party_lead!=1 else 0
+	if not Heroes.valid(party_lead,hero_progress()):party_lead=0
+	if not Heroes.valid(party_companion,hero_progress()) or party_companion==party_lead:party_companion=1 if party_lead!=1 else 0
 	load_region(int(data.get("region",0)))
 	coins=maxi(0,int(data.get("coins",0)));potions=maxi(0,int(data.get("potions",3)));power=clampi(int(data.get("power",0)),0,5)
 	rescued_total=clampi(int(data.get("rescued_total",0)),0,Regions.REGIONS.size()*3);fragments=clampi(int(data.get("fragments",0)),0,Regions.REGIONS.size())
@@ -868,7 +1005,7 @@ func continue_game():
 		fragment_adjust(data)
 		data["rescued"]=[];data["dead"]=[];completed=false
 	checkpoint=bool(data.get("checkpoint",false))
-	adventure.finished=bool(data.get("feature_done",false))
+	adventure.restore_finished(bool(data.get("feature_done",false)))
 	for id in data.get("secrets",[]):
 		if int(id) in [0,1] and not adventure.found.has(int(id)):adventure.found.append(int(id))
 	chest_open=bool(data.get("chest",false))
@@ -912,9 +1049,9 @@ func update_hud():
 	partner_label.visible=true
 	if coop and is_instance_valid(partner):partner_label.text=Heroes.title(partner.hero)+": %d/100 PV"%partner.hp+(" (caído)" if partner.downed else "")
 	else:partner_label.text="Compañero: "+Heroes.title(party_companion)
-	partner_label.text+=" · %d/8"%Heroes.unlocked(fragments).size()
+	partner_label.text+=" · %d/%d"%[Heroes.unlocked(hero_progress()).size(),Heroes.DATA.size()]
 	partner_label.text+=" · "+("LISTO" if player.special_cd<=0 else "%.1fs"%player.special_cd)
-	goal.text="%s  •  Rescates %d/3  •  Pociones %d"%[Regions.REGIONS[region].name,rescued.size(),potions]
+	goal.text=("Supervivencia %d/%d · Pociones %d"%[rush_wave+1,rush_limit,potions]) if rush_active else "%s  •  Rescates %d/3  •  Pociones %d"%[Regions.REGIONS[region].name,rescued.size(),potions]
 	var current=nearest_boss()
 	boss_label.text=current.title+" · Fase "+str(current.phase+1) if is_instance_valid(current) else ("Portal abierto" if boss_dead and miniboss_dead and rescued.size()==3 else "Jefes: %d/2"%[int(boss_dead)+int(miniboss_dead)])
 	boss_bar.visible=is_instance_valid(current)
@@ -980,7 +1117,7 @@ func _process(delta):
 		if Input.is_action_just_pressed("pause_game"): show_pause();return
 		if Input.is_action_just_pressed("team"): party_edit_leader=true;party_selected=party_lead;show_party();return
 		if Input.is_action_just_pressed("inventory"): show_inventory();return
-		if Input.is_action_just_pressed("map"):show_map();return
+		if Input.is_action_just_pressed("map") and not rush_active:show_map();return
 		if Input.is_action_just_pressed("heal"): use_potion()
 		if not coop and Input.is_action_just_pressed("assist") and hero_combat!=null:hero_combat.use(player,party_companion,true)
 		if Input.is_action_just_pressed("interact"): interact()
@@ -1008,7 +1145,7 @@ func _process(delta):
 			if not is_instance_valid(actor):continue
 			actor.position.x=clampf(actor.position.x,18,WIDTH-18)
 			if actor.external_motion:continue
-			collect_tokens(actor)
+			if not rush_active:collect_tokens(actor)
 			contact_combat(actor)
 			terrain_contact(actor)
 			if actor.position.y>620:
@@ -1018,7 +1155,7 @@ func _process(delta):
 		if player.hp<=0 and (not is_instance_valid(partner) or partner.hp<=0):
 			set_mode("dead")
 			var v=menu_box("Has caído","Puedes volver al último guardado.")
-			focus_button(button(v,"Reintentar",continue_game))
+			focus_button(button(v,"Volver a la campaña" if rush_active else "Reintentar",continue_game))
 			button(v,"Menú principal",show_menu)
 		for i in range(shots.size()-1,-1,-1):
 			var s=shots[i]
@@ -1056,18 +1193,22 @@ func _draw():
 		draw_rect(Rect2(0,band*64,WIDTH,64),sky.lerp(sky.lightened(0.18),band/7.0))
 	# Offline-rendered, region-specific scenery with 2D parallax.
 	var col=region%4
-	var row=floori(region/4.0)
-	if world_art!=null:
+	var row=floori((region%12)/4.0)
+	var stage_world=expansion_world if region>=12 else world_art
+	var stage_depth=expansion_depth if region>=12 else depth_art
+	var stage_props=expansion_props if region>=12 else prop_art
+	var stage_terrain=expansion_terrain if region>=12 else terrain_art
+	if stage_world!=null:
 		for i in range(-1,8):
 			var x=i*960.0+scroll*.66
-			draw_texture_rect_region(world_art,Rect2(x,0,960,480),Rect2(col*512,row*256,512,256))
+			draw_texture_rect_region(stage_world,Rect2(x,0,960,480),Rect2(col*512,row*256,512,256))
 	else:
 		for i in range(10):
 			if SCENERY!=null:draw_texture_rect_region(SCENERY,Rect2(i*395.0+scroll*.28,205,480,245),Rect2((region%5)*384,0,384,216))
-	if depth_art!=null:
+	if stage_depth!=null:
 		for i in range(9):
 			var x=i*560.0+scroll*.40
-			draw_texture_rect_region(depth_art,Rect2(x-80,190,560,280),Rect2(col*384,row*192,384,192),Color(.7,.77,.84,.86))
+			draw_texture_rect_region(stage_depth,Rect2(x-80,190,560,280),Rect2(col*384,row*192,384,192),Color(.7,.77,.84,.86))
 	# Thin animated waterfalls and glints behind the collision plane.
 	if region in [0,4,6,8]:
 		for x in [660.0,1310.0,2730.0]:
@@ -1076,18 +1217,18 @@ func _draw():
 				var yy=116+fposmod(clock*95+j*31,325)
 				draw_line(Vector2(x-14+j%4*8,yy),Vector2(x-11+j%4*8,yy+24),Color(.82,.94,1,.39),2)
 	# Scenery ornaments stand on solid ground behind actors.
-	if prop_art!=null:
+	if stage_props!=null:
 		for r in Campaign.ground(region):
 			for x in range(int(r.position.x)+100,int(r.end.x)-45,230):
-				draw_texture_rect_region(prop_art,Rect2(x-75,r.position.y-135,150,150),Rect2(col*160,row*160,160,160),Color(.82,.86,.94,.84))
+				draw_texture_rect_region(stage_props,Rect2(x-75,r.position.y-135,150,150),Rect2(col*160,row*160,160,160),Color(.82,.86,.94,.84))
 	for r in platforms:
 		var ledge=r.size.y<=22
 		draw_rect(r,soil.darkened(.62))
-		if terrain_art!=null:
+		if stage_terrain!=null:
 			var xx=r.position.x
 			while xx<r.end.x:
 				var w=minf(128,r.end.x-xx)
-				draw_texture_rect_region(terrain_art,Rect2(xx,r.position.y-11,w,40 if ledge else 96),Rect2(col*128,row*96,w,96))
+				draw_texture_rect_region(stage_terrain,Rect2(xx,r.position.y-11,w,40 if ledge else 96),Rect2(col*128,row*96,w,96))
 				xx+=w
 		draw_rect(Rect2(r.position,Vector2(r.size.x,3)),accent.lightened(.12))
 		if not ledge:draw_rect(Rect2(r.position+Vector2(0,80),Vector2(r.size.x,80)),soil.darkened(.63))

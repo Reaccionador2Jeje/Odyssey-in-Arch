@@ -16,6 +16,13 @@ REGIONS=[
 ("station",(.31,.47,.47),(.14,.25,.26),(.79,.73,.46)),
 ("archive",(.35,.53,.80),(.18,.28,.45),(.66,.83,1.0)),
 ("fortress",(.37,.24,.50),(.17,.12,.27),(.83,.50,.91))]
+if os.environ.get("ODYSSEY_EXPANSION"):
+ import json
+ def rgb(h):return tuple(int(h[i:i+2],16)/255 for i in (0,2,4))
+ for line in open(os.path.join(ROOT,"scripts","regions.gd")):
+  if '"biome":' in line:
+   d=json.loads(line.strip().rstrip(","))
+   REGIONS.append((d["biome"],rgb(d["ground"]),rgb(d["sky"]),rgb(d["accent"])))
 def aim(o,at):o.rotation_euler=(Vector(at)-o.location).to_track_quat("-Z","Y").to_euler()
 def mat(name,c,noise=0.0):
  m=bpy.data.materials.new(name);m.use_nodes=True;m.diffuse_color=(*c,1);nt=m.node_tree;bs=nt.nodes.get("Principled BSDF")
@@ -98,6 +105,7 @@ def prop(idx,a,b,c,rng):
   box((0,0,1.95),(1.65,.66,.25),b)
 
 for i,(kind,top,base,accent) in enumerate(REGIONS):
+ if os.environ.get("ODYSSEY_EXPANSION") and i<12:continue
  rng=random.Random(524+i*31)
  s=setup(384,192,9.1,(0,0,1.85),(0,-13,4.4));s.cycles.samples=16
  a=mat("Surface",top,.38);b=mat("Shadow",tuple(v*.50 for v in base),.38);c=mat("Highlight",accent,.18)

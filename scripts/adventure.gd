@@ -1,7 +1,7 @@
 extends RefCounted
 const Campaign=preload("res://scripts/campaign.gd")
-const TYPES=["barrel","rope","cart","chase","rope","water","barrel","cart","water","cart","rope","chase"]
-const NAMES={"barrel":"Cañón de expedición","rope":"Cruce de cuerdas","cart":"Vagoneta de montaña","water":"Gruta sumergida","chase":"Escapa de la avalancha"}
+const TYPES=["barrel","rope","cart","chase","rope","water","barrel","cart","water","cart","rope","chase","wind","glide","switch","cart","switch","water","wind","cart","water","glide","rope","chase"]
+const NAMES={"barrel":"Cañón de expedición","rope":"Cruce de cuerdas","cart":"Vagoneta de montaña","water":"Gruta sumergida","chase":"Escapa de la avalancha","wind":"Corrientes de montaña","glide":"Planeador aéreo","switch":"Puente de tres sellos"}
 var game:Node2D
 var kind=""
 var start=Vector2.ZERO
@@ -23,6 +23,9 @@ var bonus_id=-1
 var bonus_time=0.0
 var bonus_tokens:Array[Vector2]=[]
 var bonus_picked:Array[int]=[]
+var switch_points:Array[Vector2]=[]
+var activated_switches:Array[int]=[]
+var bridge:StaticBody2D
 var arena=-1
 var arena_bounds=Vector2.ZERO
 
@@ -35,6 +38,8 @@ func setup(owner:Node2D,index:int):
 	water=Rect2(start.x-100,215,650,235)
 	var ledges=Campaign.ledges(index)
 	for j in [1,5]:secret_points.append(Vector2(ledges[j].get_center().x,ledges[j].position.y-48))
+	if kind=="switch":
+		for j in [2,3,4]:switch_points.append(Vector2(ledges[j].get_center().x,ledges[j].position.y-30))
 
 func track_height(x:float)->float:
 	return 350.0+sin((x-start.x)*.012)*46+sin((x-start.x)*.023)*15
@@ -42,6 +47,8 @@ func track_height(x:float)->float:
 func music()->String:
 	if bonus_id>=0:return "bonus"
 	if state in ["cart","chase"]:return state
+	if state=="glide":return "cart"
+	if state=="wind":return "chase"
 	if is_instance_valid(game.player) and game.player.swimming:return "water"
 	return ""
 
@@ -50,10 +57,27 @@ func activate(who:CharacterBody2D,force:bool=false)->bool:
 	if kind=="water":return false
 	actor=who;state=kind;timer=0;angle=0;cart_air=0;cart_v=0;obstacle_hits.clear()
 	chase_x=actor.position.x-270
-	if state in ["barrel","rope","cart"]:actor.external_motion=true
+	if state in ["barrel","rope","cart","glide"]:actor.external_motion=true
+	if state=="glide":actor.position=Vector2(start.x,260)
+	if state=="switch":activated_switches.clear()
 	if state=="cart":actor.position=Vector2(start.x,track_height(start.x)-25)
-	game.toast(NAMES[kind]+(" · Espacio: saltar" if state=="cart" else (" · ¡Corre!" if state=="chase" else " · Espacio: soltar / disparar")))
+	game.toast(NAMES[kind]+(" · Espacio: subir / S: bajar" if state=="glide" else (" · Recoge los tres sellos" if state=="switch" else (" · Sigue las corrientes" if state=="wind" else (" · Espacio: saltar" if state=="cart" else (" · ¡Corre!" if state=="chase" else " · Espacio: soltar / disparar"))))))
 	return true
+
+func restore_finished(value:bool):
+	finished=value
+	if finished and kind=="switch":open_bridge()
+
+func open_bridge():
+	if is_instance_valid(bridge):return
+	var ground=Campaign.ground(game.region)
+	var a:Rect2=ground[ground.size()-2]
+	var b:Rect2=ground[ground.size()-1]
+	var rect=Rect2(a.end.x-8,maxf(a.position.y,b.position.y)-8,b.position.x-a.end.x+16,20)
+	game.platforms.append(rect)
+	bridge=StaticBody2D.new();bridge.position=rect.get_center()
+	var c=CollisionShape2D.new();var shape=RectangleShape2D.new();shape.size=rect.size;c.shape=shape;c.one_way_collision=true
+	bridge.add_child(c);game.world.add_child(bridge)
 
 func release(velocity:Vector2):
 	if is_instance_valid(actor):
@@ -128,6 +152,33 @@ func step(delta:float):
 				if actor.position.x<chase_x+25:
 					actor.hurt(20,chase_x);chase_x=actor.position.x-180;game.play_sfx("hurt")
 				if actor.position.x>=end_x:finished=true;state="";game.coins+=10;game.toast("¡Escapaste!");game.save_game()
+			"glide":
+				var climb=float(Input.is_action_pressed(actor.prefix+"jump"))-Input.get_action_strength(actor.prefix+"dive")
+				actor.position.x+=245*delta
+				actor.position.y=clampf(actor.position.y+(40-climb*245)*delta,125,355)
+				for i in range(3):
+					var obstacle=Vector2(start.x+150+i*165,195+80*(i%2))
+					if not obstacle_hits.has(i) and actor.position.distance_to(obstacle)<48:
+						obstacle_hits.append(i);actor.hurt(10,obstacle.x)
+				if actor.position.x>=end_x:
+					actor.position=Campaign.stand(game.region,end_x,30)
+					release(Vector2(180,-80));game.coins+=18;game.save_game()
+					if is_instance_valid(game.partner):game.partner.position=actor.position-Vector2(45,0)
+			"wind":
+				for i in range(3):
+					if absf(actor.position.x-(start.x+130+i*160))<64:
+						actor.velocity.y=minf(actor.velocity.y,-340)
+				if actor.position.x>=end_x:
+					finished=true;state="";game.coins+=15;game.save_game()
+				elif timer>20:state=""
+			"switch":
+				for i in range(switch_points.size()):
+					if not activated_switches.has(i) and actor.position.distance_to(switch_points[i])<42:
+						activated_switches.append(i);game.play_sfx("coin")
+				if activated_switches.size()==3:
+					open_bridge();finished=true;state="";game.coins+=20;game.toast("¡Puente desbloqueado!");game.save_game()
+				elif timer>30:state="";activated_switches.clear();game.toast("Sellos reiniciados")
+
 	# Arena begins close to a live boss. Gates disappear on defeat.
 	if arena>=0:
 		var foe=game.miniboss if arena==0 else game.boss
@@ -183,6 +234,26 @@ func draw(n:Node2D):
 	elif kind=="chase" and state=="chase":
 		n.draw_rect(Rect2(chase_x-100,0,100,540),Color(.7,.15,.1,.44))
 		for i in range(9):n.draw_circle(Vector2(chase_x-18,40+i*57),35,Color("#a95642"))
+	elif kind=="glide":
+		for i in range(3):
+			var p=Vector2(start.x+150+i*165,195+80*(i%2))
+			n.draw_circle(p,32,Color(.65,.33,.24,.72));n.draw_arc(p,36,0,TAU,24,gold,3)
+		if state=="glide" and is_instance_valid(actor):
+			var p=actor.position+Vector2(0,-36)
+			n.draw_colored_polygon(PackedVector2Array([p+Vector2(-45,10),p+Vector2(0,-18),p+Vector2(45,10)]),Color("#dfb779"))
+			n.draw_line(p,actor.position,gold,2)
+	elif kind=="wind":
+		for i in range(3):
+			var x=start.x+130+i*160
+			for j in range(5):
+				var y=410-fposmod(game.clock*90+j*55,260)
+				n.draw_arc(Vector2(x,y),28,PI,TAU,16,Color("#a7edee"),2)
+	elif kind=="switch":
+		for i in range(switch_points.size()):
+			var p=switch_points[i]
+			n.draw_circle(p,16,Color("#6dcb9b") if activated_switches.has(i) or finished else Color("#a96d45"))
+			n.draw_arc(p,18,0,TAU,20,gold,2)
+
 	if not finished and kind!="water":
 		n.draw_string(ThemeDB.fallback_font,start+Vector2(-45,-45),"E / RB",HORIZONTAL_ALIGNMENT_LEFT,-1,18,gold)
 	for i in range(secret_points.size()):

@@ -3,6 +3,7 @@ const Cast=preload("res://scripts/cast.gd")
 const Assets=preload("res://scripts/assets.gd")
 const Art=preload("res://scripts/art.gd")
 static var ATLAS:Texture2D
+static var EXPANSION:Texture2D
 signal defeated(enemy)
 signal shoot(origin:Vector2,direction:Vector2,damage:int)
 var target:CharacterBody2D
@@ -46,6 +47,7 @@ func configure(data:Array,id:int,is_minor:bool):
 
 func _ready():
 	if ATLAS==null:ATLAS=Assets.texture("res://assets/sprites/bosses_v4.webp")
+	if atlas_index>=24 and EXPANSION==null:EXPANSION=Assets.texture("res://assets/sprites/bosses_v7.webp")
 	collision_layer=4;collision_mask=1
 	var shape=RectangleShape2D.new();shape.size=Vector2(radius*2,height)
 	var collision=CollisionShape2D.new();collision.shape=shape;add_child(collision)
@@ -62,6 +64,9 @@ func move_name()->String:
 		"pulse":return "Pulso de choque"
 		"dragon":return "Aliento del portal"
 		"charge":return "Embestida"
+		"orbit":return "Anillo de cometas"
+		"cross":return "Fuego cruzado"
+		"beam":return "Rayo de gravedad"
 	return "Preparando ataque"
 
 func choose_move()->String:
@@ -98,6 +103,16 @@ func volley():
 			for i in range(-3-phase,4+phase):fire(direction+i*.16,15)
 			charge_time=.50
 		"charge":charge_time=.55
+		"orbit":
+			for i in range(8+phase*3):fire(float(i)*TAU/(8+phase*3)+age*.2,14)
+		"cross":
+			for i in range(3+phase):
+				for side in [-1,1]:
+					var source=locked_target+Vector2(side*(180+i*36),-180+i*25)
+					shoot.emit(source,(locked_target-source).normalized(),13)
+		"beam":
+			for i in range(-3-phase,4+phase):fire(direction+i*.075,17)
+			charge_time=.35
 	recovery=.8 if phase<2 else .6
 
 func _physics_process(delta):
@@ -157,10 +172,11 @@ func _draw():
 	draw_set_transform(Vector2.ZERO)
 	var bob=sin(age*4)*2
 	var col=Color("#ffd0a0") if windup>0 else (Color("#ffa9a0") if flash>0 else Color.WHITE)
-	if ATLAS!=null:
+	var atlas=EXPANSION if atlas_index>=24 else ATLAS
+	if atlas!=null:
 		var cell=192.0
 		draw_set_transform(Vector2(0,bob),0,Vector2(facing,1))
-		draw_texture_rect_region(ATLAS,Rect2(-render_size/2,height/2-render_size*.85,render_size,render_size),Rect2(atlas_index%6*cell,floori(atlas_index/6.0)*cell,cell,cell),col)
+		draw_texture_rect_region(atlas,Rect2(-render_size/2,height/2-render_size*.85,render_size,render_size),Rect2(atlas_index%6*cell,floori((atlas_index%24)/6.0)*cell,cell,cell),col)
 		draw_set_transform(Vector2.ZERO)
 	else:Art.enemy(self,"dragon" if kind=="dragon" else "shield",facing,true,flash,windup,false)
 	if phase>0:

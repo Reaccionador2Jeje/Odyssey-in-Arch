@@ -32,7 +32,7 @@ func run():
 	g.show_cast(11)
 	check(g.mode=="controls" and g.overlay.get_child_count()>1,"bestiary opens")
 	g.show_menu()
-	check(Cast.BOSSES.size()==24 and Cast.ALLIES.size()==12,"expanded named cast")
+	check(Cast.BOSSES.size()==48 and Cast.ALLIES.size()==24,"expanded named cast")
 	g.new_game()
 	check(g.music_key=="region_0","first region-specific music")
 	check(g.music.stream!=null and g.music.stream.loop,"original soundtrack imported and loops")
@@ -75,7 +75,7 @@ func run():
 	g.show_inventory()
 	check(g.mode=="inventory" and not g.player.enabled,"inventory pauses play")
 	g.set_mode("play")
-	for idx in range(Regions.REGIONS.size()):
+	for idx in range(Regions.BASE_COUNT):
 		check(g.region==idx,"region progression "+str(idx))
 		check(g.platforms.size()>=15 and g.hazards.size()==2 and is_instance_valid(g.lift),"region has layered route, hazards and lift")
 		g.player.position=Vector2(85,385)
@@ -147,9 +147,9 @@ func run():
 		check(g.checkpoint and g.chest_open and g.picked.has(0) and g.player.position.distance_to(Campaign.CHECKPOINT)<60,"checkpoint and loot restored")
 		g.player.position=Campaign.PORTAL
 		g.interact()
-		if idx<Regions.REGIONS.size()-1: g.set_mode("play")
+		if idx<Regions.BASE_COUNT-1: g.set_mode("play")
 		await process_frame
-	check(g.completed and g.mode=="ending" and g.rescued_total==Regions.REGIONS.size()*3 and g.fragments==Regions.REGIONS.size(),"campaign victory")
+	check(g.completed and g.mode=="ending" and g.rescued_total==Regions.BASE_COUNT*3 and g.fragments==Regions.BASE_COUNT,"campaign victory")
 	check(Save.read().completed,"ending persisted")
 	g.continue_game()
 	check(g.mode=="ending","completed game reopens ending")

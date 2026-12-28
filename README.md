@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.6.2 — Reclutamiento y selección de héroes.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.7.0 — La segunda red.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -16,8 +16,8 @@ El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y de
 
 ## Campaña
 
-- 12 regiones: Antártida, Arch, Debian, Ubuntu, Mint, Fedora, openSUSE, Gentoo, Alpine, Void, NixOS y Kali.
-- 36 habitantes identificados por nombre, 96 enemigos comunes y 24 jefes (dos por región), con tres fases, embestidas, recuperación vulnerable, salto sísmico, proyectiles en abanico, lluvia de fichas, barridos y tormentas. Los portales requieren vencer a los dos jefes y rescatar a los tres habitantes. Los jefes son representaciones ficticias, no afirmaciones sobre los proyectos reales.
+- 24 regiones en dos capítulos: Antártida hasta Kali, y 12 nuevas regiones desde Manjaro hasta Guix (ver tabla de expansión).
+- 72 habitantes identificados por nombre, 192 enemigos comunes y 48 jefes (dos por región), con tres fases, embestidas, recuperación vulnerable, salto sísmico, proyectiles en abanico, lluvia de fichas, barridos y tormentas. Los portales requieren vencer a los dos jefes y rescatar a los tres habitantes. Los jefes son representaciones ficticias, no afirmaciones sobre los proyectos reales.
 - Cada nivel tiene 4.260 píxeles virtuales de anchura, recorridos propios con desniveles, plataformas móviles, resortes, trampas, 30 coleccionables de moneda, un cofre y un punto de control.
 - Tux es más veloz y GNU tiene ataques más fuertes. Corre con inercia, rueda contra enemigos, salta para rebotar y ajusta la altura del salto soltando el botón. Combos de tres golpes, embestidas en el aire limitadas por salto, anticipación de cámara y efectos de impacto.
 - Juega en solitario alternando los protagonistas o en cooperativo local con dos jugadores; la cámara es compartida, con reanimación de compañeros, mochila y recursos comunes.
@@ -27,9 +27,9 @@ El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y de
 
 ## Estilo visual
 
-Los 24 jefes poseen modelos prerenderizados propios, basados en seis familias de máquinas y criaturas con variaciones de color y ataques identificados por nombre. Los modelos originales de Tux, GNU, máquinas y dragón se crearon con geometría, materiales y luces en Blender. Los atlas 2D se prerenderizan fuera del juego con cámara ortográfica, y los escenarios procedimentales 3D se convierten en texturas con fondo transparente para capas de parallax. El resultado recuerda a la estética general de las plataformas de 16 bits con gráficos prerenderizados, sin reutilizar niveles, melodías, personajes, sprites ni texturas de otros videojuegos.
+Los 48 jefes poseen modelos prerenderizados propios, basados en seis familias de máquinas y criaturas con variaciones de color y ataques identificados por nombre. Los modelos originales de Tux, GNU, máquinas y dragón se crearon con geometría, materiales y luces en Blender. Los atlas 2D se prerenderizan fuera del juego con cámara ortográfica, y los escenarios procedimentales 3D se convierten en texturas con fondo transparente para capas de parallax. El resultado recuerda a la estética general de las plataformas de 16 bits con gráficos prerenderizados, sin reutilizar niveles, melodías, personajes, sprites ni texturas de otros videojuegos.
 
-No hace falta Blender para jugar. Los atlas ya están en el repositorio; para regenerarlos instala Blender e ImageMagick y ejecuta `sh tools/render_art.sh` y `sh tools/render_world.sh` y `sh tools/render_bosses.sh`. La actualización incluye 12 fondos, 12 materiales de suelo y 12 atlas de objetos decorativos específicos (36 elementos en tres atlas).
+No hace falta Blender para jugar. Los atlas ya están en el repositorio; para regenerarlos instala Blender e ImageMagick y ejecuta `sh tools/render_art.sh` y `sh tools/render_world.sh` y `sh tools/render_bosses.sh`. La expansión añade otros 12 fondos, 12 materiales de suelo y 12 objetos decorativos específicos en atlas separados.
 
 ## Controles
 
@@ -149,3 +149,36 @@ Audio Ogg Vorbis comprimido estéreo, con normalización de niveles y bucle acti
 Al completar cada portal que concede un nuevo héroe, este ocupa automáticamente el puesto de compañero (jugador 2 en cooperativo) y se guarda la pareja. El compañero anterior sigue disponible en el equipo, igual que todos los héroes desbloqueados. Q/Y intercambia los dos personajes activos en solitario. T abre el equipo directamente; con mando, Start > Equipo y habilidades. Selecciona el puesto líder/compañero y pulsa el nombre de cualquier héroe disponible para equiparlo inmediatamente. Esc/Start o Volver a jugar cierra el menú.
 
 El guardado v6 conserva el progreso de las partidas anteriores. En los guardados v5 que aún conservan Tux y GNU como pareja predeterminada, se incorpora el último héroe ya desbloqueado como compañero; las parejas personalizadas se respetan. Hay dos personajes activos, no ocho simultáneos. Las pruebas de reclutamiento recorren los portales y el menú real, además de la migración y cooperativo.
+
+## 0.7.0 — La segunda red
+
+Al derrotar a Kali, abre el final de la partida y selecciona **Continuar capítulo II**. No es necesario reiniciar: los guardados v6 de la campaña completa se reconocen. La derrota de Kali permanece como el final del primer capítulo. Guix es el final verdadero de la segunda campaña.
+
+| Región nueva | Nivel | Dos jefes ficticios identificados por proyecto |
+|---|---|---|
+| Manjaro | Bosque de las torres | Microsoft Azure · Amazon Web Services |
+| EndeavourOS | Observatorio estelar | Starlink · SpaceX Starshield |
+| Zorin OS | Ciudad de cristal | Adobe Premiere Pro · After Effects |
+| Pop!_OS | Astillero orbital | NVIDIA GeForce NOW · NVIDIA CUDA |
+| elementary OS | Palacio de los espejos | Figma · Sketch |
+| MX Linux | Puertos de cobre | Steam · EA Play |
+| Slackware | Desierto de relojes | SAP S/4HANA · Salesforce |
+| Rocky Linux | Minas de basalto | VMware vSphere · Citrix Virtual Apps |
+| AlmaLinux | Santuario de coral | Netflix · Disney+ |
+| openMandriva | Islas del viento | Autodesk Maya · Cinema 4D |
+| FreeBSD | Cavernas de obsidiana | Tencent WeChat · TikTok |
+| Guix | Corazón de la red | Palantir Foundry · Meta AI |
+
+En total hay 24 niveles principales, 48 jefes y 48 rutas de bonus interiores (dos por nivel), 72 habitantes y 14 protagonistas. Las 12 regiones adicionales tienen sus propios terrenos, decorados y modelos de jefes prerenderizados; se reutiliza el motor de batalla con tres nuevos patrones (órbita, fuego cruzado y rayo). Los temas de la 0.6.1 se conservan y se asignan por ambiente, no son 12 temas musicales nuevos.
+
+- **Planeador:** actívalo con E/RB, mantén salto para subir o S/D-pad abajo para bajar y evita los obstáculos.
+- **Corrientes de viento:** cruza las columnas y aprovecha el impulso vertical.
+- **Puentes de sellos:** recoge tres marcas en las plataformas antes de 30 segundos; el puente físico se guarda.
+- **Héroes secretos:** aparecen en la segunda página del equipo. Sus nombres y retratos se ocultan hasta conseguirlos. Se reclutan con 14, 16, 18, 20, 22 y 24 fragmentos. Cada uno tiene un poder diferente.
+- **Supervivencia:** disponible después de Kali; 12 jefes consecutivos tras el capítulo I y 24 tras el II. Conserva salud y pociones entre peleas, recupera 12 PV tras cada jefe, no permite comprar pociones durante el reto y guarda el mejor récord sin sobrescribir el progreso normal.
+- **Nueva partida+:** disponible desde el final de cada capítulo, reinicia los niveles y las mejoras consumibles pero conserva los héroes y el récord de supervivencia. Los enemigos y jefes ganan 30% de PV por ciclo.
+- **Mapa de dos capítulos:** no permite entrar a niveles futuros mediante práctica. Los niveles anteriores siguen disponibles sin afectar progreso.
+- **Guardado v7:** compatible con versiones 1 a 6.
+- **Regenerar recursos:** `sh tools/render_expansion.sh`. Los nuevos atlas WebP no requieren Blender para jugar.
+
+Pruebas: `godot --headless --path . --script res://tests/expansion.gd`. Se verifican portales, reclutamiento de los seis héroes, sus habilidades, puentes y guardado, supervivencia, NG+ y migración de una partida de Kali completada. El contenido nuevo requiere una partida manual completa para ajustar la dificultad; las pruebas no sustituyen jugarlo.
