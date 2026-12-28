@@ -12,6 +12,17 @@ const PortraitStrip=preload("res://scripts/screenshot_portrait.gd")
 const Assets=preload("res://scripts/assets.gd")
 const Art=preload("res://scripts/art.gd")
 var SCENERY:Texture2D
+const Lift=preload("res://scripts/lift.gd")
+var world_art:Texture2D
+var terrain_art:Texture2D
+var prop_art:Texture2D
+var lift:AnimatableBody2D
+var hazards:Array[Rect2]=[]
+var spring_pos=Vector2.ZERO
+var music_key=""
+var particles:Array=[]
+var shake=0.0
+var clock=0.0
 var partner: CharacterBody2D
 var coop = false
 var checkpoint = false
@@ -63,6 +74,9 @@ func _ready():
 	# The boot overlay is part of the scene, independent of script resources.
 	Art.prepare()
 	SCENERY=Assets.texture("res://assets/sprites/scenery.webp")
+	world_art=Assets.texture("res://assets/sprites/world_v3.webp")
+	terrain_art=Assets.texture("res://assets/sprites/tile_v3.webp")
+	prop_art=Assets.texture("res://assets/sprites/prop_v3.webp")
 	setup_input()
 	build_ui()
 	setup_music()
@@ -75,12 +89,26 @@ func _ready():
 func setup_music():
 	music=AudioStreamPlayer.new()
 	add_child(music)
-	var song=Assets.song("res://assets/audio/odyssey.ogg")
-	if song is AudioStreamOggVorbis:
+	set_music("menu")
+
+func set_music(key:String):
+	if key==music_key:return
+	music_key=key
+	music.stop()
+	var path="res://assets/audio/"+("odyssey.ogg" if key=="menu" else ("boss.ogg" if key=="boss" else "regions/"+key+".ogg"))
+	var song=Assets.song(path)
+	music.stream=song
+	if song!=null:
 		song.loop=true
-		music.stream=song
-		music.volume_db=-15
-		if DisplayServer.get_name()!="headless": music.play()
+		if music_on and DisplayServer.get_name()!="headless":music.play()
+
+func refresh_music():
+	if mode in ["menu","controls","confirm","ending"]:
+		set_music("menu")
+	else:
+		var near_boss=not boss_dead and is_instance_valid(boss) and (absf(player.position.x-boss.position.x)<440 or (is_instance_valid(partner) and absf(partner.position.x-boss.position.x)<440))
+		if mode in ["play","story"]:set_music("boss" if near_boss else "region_%d"%region)
+	music.volume_db=-22 if mode in ["pause","inventory","map","dead"] else -13
 
 func toggle_music():
 	music_on=not music_on
@@ -200,6 +228,9 @@ func set_mode(value: String):
 		if is_instance_valid(enemy): enemy.enabled = value=="play"
 	overlay.visible = value!="play"
 	hud.visible = value=="play"
+	if is_instance_valid(lift):lift.enabled=value=="play"
+	refresh_music()
+	queue_redraw()
 
 func clear_overlay():
 	for child in overlay.get_children():
@@ -209,7 +240,7 @@ func clear_overlay():
 func menu_box(title: String, sub: String) -> VBoxContainer:
 	clear_overlay()
 	var fade = ColorRect.new()
-	fade.color = Color(0.025,0.045,0.065,0.88)
+	fade.color = Color(0.025,0.045,0.065,0.58)
 	overlay.add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel = PanelContainer.new()
@@ -256,7 +287,7 @@ func show_menu():
 	button(v,"Continuar",continue_game,Save.read().is_empty())
 	button(v,"Controles y opciones",show_controls)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.2.1  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.3.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
 
 func confirm_new_game():
 	if Save.read().is_empty():
@@ -357,20 +388,23 @@ func load_region(index: int):
 	add_child(world)
 	move_child(world,0)
 	platforms = Campaign.platforms(region,Regions.platforms(region))
-	for j in range(5):
-		for k in range(5):
-			coin_positions.append(Vector2(530+j*500+k*26,390-sin(k*PI/4)*62))
-	for j in range(5):
-		var ledge=platforms[3+j]
-		coin_positions.append(Vector2(ledge.get_center().x,ledge.position.y-45))
-	cages = [Vector2(platforms[3].get_center().x,platforms[3].position.y-35),Vector2(platforms[6].get_center().x,platforms[6].position.y-35),Vector2(2640,420)]
+	coin_positions.assign(Campaign.tokens(region))
+	cages=Campaign.cages(region)
+	hazards=Campaign.hazards(region)
+	spring_pos=Campaign.spring(region)
+	particles.clear()
+	lift=Lift.new()
+	lift.position=Campaign.moving(region).get_center()
+	lift.color=Color(Regions.REGIONS[region].accent)
+	lift.enabled=mode=="play"
+	world.add_child(lift)
 	for rect in platforms:
 		var body = StaticBody2D.new()
 		var collision = CollisionShape2D.new()
 		var shape = RectangleShape2D.new()
 		shape.size = rect.size
 		collision.shape = shape
-		collision.one_way_collision=rect.size.y<=20
+		collision.one_way_collision=rect.size.y<=22
 		body.position = rect.get_center()
 		body.add_child(collision)
 		world.add_child(body)
@@ -402,8 +436,8 @@ func load_region(index: int):
 	world.add_child(camera)
 	camera.make_current()
 	for i in range(Campaign.ENEMY_X.size()):
-		spawn_enemy(Vector2(Campaign.ENEMY_X[i],420),i,false,Campaign.enemy_kind(region,i))
-	boss=spawn_enemy(Vector2(2990,400),BOSS_ID,true,Regions.REGIONS[region].kind)
+		spawn_enemy(Campaign.stand(region,Campaign.ENEMY_X[i],16),i,false,Campaign.enemy_kind(region,i))
+	boss=spawn_enemy(Campaign.stand(region,Campaign.BOSS_X,31),BOSS_ID,true,Regions.REGIONS[region].kind)
 	update_hud()
 	queue_redraw()
 
@@ -443,8 +477,13 @@ func attack(origin: Vector2, dir: int, heavy: bool):
 		if not is_instance_valid(e) or not e.active: continue
 		var d = e.position-origin
 		if absf(d.y)<65 and absf(d.x)<range_x and d.x*dir>=-15:
-			e.hurt((27 if heavy else 18)+power*5)
-			effects.append({"pos":e.position,"life":0.32,"text":str((27 if heavy else 18)+power*5)})
+			var actor=player if player.position.distance_to(origin)<5 else partner
+			var combo= is_instance_valid(actor) and actor.position.distance_to(origin)<5 and actor.attack_chain==3
+			var damage=(27 if heavy else 18)+power*5+(12 if combo else 0)
+			e.hurt(damage)
+			effects.append({"pos":e.position,"life":0.32,"text":str(damage)+("!" if combo else "")})
+			emit_fx(e.position,Color("#efcb83"),9)
+			shake=maxf(shake,4.0 if combo else 2.0)
 
 func use_potion(target=null):
 	if target==null:target=player
@@ -469,7 +508,7 @@ func interact(actor=null):
 		save_game()
 		toast("Punto de control activado")
 		return
-	if not chest_open and actor.position.distance_to(Vector2(2380,410))<75:
+	if not chest_open and actor.position.distance_to(Campaign.CHEST)<75:
 		chest_open=true;coins+=25;potions+=1
 		toast("Cofre: +25 monedas, +1 poción")
 		save_game()
@@ -582,6 +621,7 @@ func collect_tokens(actor: CharacterBody2D):
 		if not picked.has(i) and actor.position.distance_to(coin_positions[i])<29:
 			picked.append(i);coins+=1
 			effects.append({"pos":coin_positions[i],"life":0.32,"text":"+1"})
+			emit_fx(coin_positions[i],Color("#f7cf68"),5)
 
 func contact_combat(actor: CharacterBody2D):
 	if actor.downed:return
@@ -597,7 +637,26 @@ func contact_combat(actor: CharacterBody2D):
 			actor.invulnerable=maxf(actor.invulnerable,0.25)
 			effects.append({"pos":enemy.position,"life":0.32,"text":"¡Rebote!"})
 
+func emit_fx(pos:Vector2,color:Color,count:int):
+	for i in range(count):
+		if particles.size()>=100:break
+		particles.append({"p":pos,"v":Vector2(randf_range(-100,100),randf_range(-130,-25)),"life":randf_range(.2,.5),"c":color})
+
+func terrain_contact(actor:CharacterBody2D):
+	if actor.downed:return
+	for h in hazards:
+		if h.intersects(Rect2(actor.position-Vector2(15,20),Vector2(30,42))) and actor.invulnerable<=0:
+			actor.hurt(12,h.get_center().x)
+			emit_fx(actor.position,Color("#e88c72"),7)
+			shake=4
+	if actor.velocity.y>=0 and absf(actor.position.x-spring_pos.x)<25 and absf(actor.position.y+22-spring_pos.y)<25:
+		actor.velocity.y=-850
+		emit_fx(spring_pos,Color("#f8e4a3"),12)
+
 func _process(delta):
+	clock+=delta
+	refresh_music()
+	if mode=="menu":queue_redraw()
 	if mode=="play":
 		play_time+=delta
 		if Input.is_action_just_pressed("pause_game"): show_pause();return
@@ -618,12 +677,17 @@ func _process(delta):
 				else:partner.position.x=player.position.x+780
 			if player.downed and absf(player.position.x-partner.position.x)>300:player.position=partner.position-Vector2(65,0)
 			if partner.downed and absf(player.position.x-partner.position.x)>300:partner.position=player.position+Vector2(65,0)
-		camera.position.x=clampf(center,480,WIDTH-480)
+		if is_instance_valid(partner):center=(player.position.x+partner.position.x)/2
+		else:center+=clampf(player.velocity.x*.25,-90,90)
+		camera.position.x=lerpf(camera.position.x,clampf(center,480,WIDTH-480),1.0-exp(-delta*9))
+		shake=move_toward(shake,0,delta*22)
+		camera.offset=Vector2(sin(clock*85),cos(clock*71))*shake
 		for actor in [player,partner]:
 			if not is_instance_valid(actor):continue
 			actor.position.x=clampf(actor.position.x,18,WIDTH-18)
 			collect_tokens(actor)
 			contact_combat(actor)
+			terrain_contact(actor)
 			if actor.position.y>620:
 				actor.hurt(20,actor.position.x)
 				actor.position=Campaign.CHECKPOINT if checkpoint else Vector2(85,385)
@@ -642,6 +706,12 @@ func _process(delta):
 				victim.hurt(s.damage,s.pos.x)
 				shots.remove_at(i)
 			elif s.life<=0 or s.pos.y>510 or s.pos.x<0 or s.pos.x>WIDTH: shots.remove_at(i)
+		for i in range(particles.size()-1,-1,-1):
+			var f=particles[i]
+			f.life-=delta
+			f.p+=f.v*delta
+			f.v.y+=delta*280
+			if f.life<=0:particles.remove_at(i)
 		for i in range(effects.size()-1,-1,-1):
 			effects[i].life-=delta
 			if effects[i].life<=0:effects.remove_at(i)
@@ -661,31 +731,45 @@ func _draw():
 	draw_rect(Rect2(0,0,WIDTH,550),sky)
 	for band in range(7):
 		draw_rect(Rect2(0,band*64,WIDTH,64),sky.lerp(sky.lightened(0.18),band/7.0))
-	for i in range(17):
-		var x=float(95+i*191)+scroll*0.82
-		var y=float(47+(i*37)%105)
-		draw_rect(Rect2(x,y,40+i%3*12,5),sky.lightened(0.24))
-		draw_rect(Rect2(x+9,y-5,24,5),sky.lightened(0.24))
-	for i in range(18):
-		var x=i*190.0-80+scroll*0.64
-		var height=130+((i*73+region*19)%130)
-		draw_colored_polygon(PackedVector2Array([Vector2(x,450),Vector2(x+120,450-height),Vector2(x+260,450)]),sky.darkened(0.18))
-		draw_colored_polygon(PackedVector2Array([Vector2(x+78,450-height*0.65),Vector2(x+120,450-height),Vector2(x+165,450-height*0.57)]),accent.darkened(0.2))
-	var biome=0 if region in [0,8] else (1 if region in [4,6] else (2 if region==3 else (3 if region in [2,5,9,10,11] else 4)))
-	# Textured 3D scenery is rendered once offline, then layered with 2D parallax.
-	for i in range(10):
-		var x=i*395.0-120+scroll*0.28
-		if SCENERY!=null:draw_texture_rect_region(SCENERY,Rect2(x,205,480,245),Rect2(biome*384,0,384,216),Color(0.77,0.82,0.88,0.88))
+	# Offline-rendered, region-specific scenery with 2D parallax.
+	var col=region%4
+	var row=floori(region/4.0)
+	if world_art!=null:
+		for i in range(-1,8):
+			var x=i*960.0+scroll*.66
+			draw_texture_rect_region(world_art,Rect2(x,0,960,480),Rect2(col*512,row*256,512,256))
+	else:
+		for i in range(10):
+			if SCENERY!=null:draw_texture_rect_region(SCENERY,Rect2(i*395.0+scroll*.28,205,480,245),Rect2((region%5)*384,0,384,216))
+	# Scenery ornaments stand on solid ground behind actors.
+	if prop_art!=null:
+		for r in Campaign.ground(region):
+			for x in range(int(r.position.x)+100,int(r.end.x)-45,230):
+				draw_texture_rect_region(prop_art,Rect2(x-75,r.position.y-135,150,150),Rect2(col*160,row*160,160,160),Color(.82,.86,.94,.84))
 	for r in platforms:
-		draw_rect(Rect2(r.position+Vector2(0,5),r.size),soil.darkened(0.72))
-		draw_rect(r,soil.darkened(0.46))
-		draw_rect(Rect2(r.position,Vector2(r.size.x,5)),accent)
-		draw_rect(Rect2(r.position+Vector2(0,5),Vector2(r.size.x,7)),soil)
-		draw_rect(Rect2(r.position+Vector2(0,12),Vector2(r.size.x,4)),soil.darkened(0.18))
-		for offset in range(20,int(r.size.x)-6,43):
-			draw_colored_polygon(PackedVector2Array([r.position+Vector2(offset,17),r.position+Vector2(offset+8,16),r.position+Vector2(offset+14,25),r.position+Vector2(offset+4,32)]),soil.darkened(0.25))
-		for x in range(int(r.position.x+12),int(r.end.x)-10,32):
-			draw_rect(Rect2(x,r.position.y+13,15,4),soil)
+		var ledge=r.size.y<=22
+		draw_rect(r,soil.darkened(.62))
+		if terrain_art!=null:
+			var xx=r.position.x
+			while xx<r.end.x:
+				var w=minf(128,r.end.x-xx)
+				draw_texture_rect_region(terrain_art,Rect2(xx,r.position.y-11,w,40 if ledge else 96),Rect2(col*128,row*96,w,96))
+				xx+=w
+		draw_rect(Rect2(r.position,Vector2(r.size.x,3)),accent.lightened(.12))
+		if not ledge:draw_rect(Rect2(r.position+Vector2(0,80),Vector2(r.size.x,80)),soil.darkened(.63))
+	for h in hazards:
+		for n in range(4):
+			var x=h.position.x+n*11
+			draw_colored_polygon(PackedVector2Array([Vector2(x,h.end.y),Vector2(x+5.5,h.position.y),Vector2(x+11,h.end.y)]),Color("#ceac94"))
+		draw_rect(Rect2(h.position.x,h.end.y-2,h.size.x,4),Color("#62463c"))
+	draw_rect(Rect2(spring_pos-Vector2(22,3),Vector2(44,13)),Color("#394b56"))
+	draw_polyline(PackedVector2Array([spring_pos+Vector2(-17,7),spring_pos+Vector2(17,3),spring_pos+Vector2(-17,0)]),Color("#cbd6d4"),3)
+	draw_rect(Rect2(spring_pos-Vector2(25,7),Vector2(50,5)),Color("#f0b45b"))
+	# Cheap ambient effects, limited to the visible viewport.
+	for i in range(36):
+		var px=fposmod(i*103.7+clock*(11+region%4*3),960)
+		var py=fposmod(i*53.7+clock*(18 if region in [0,8] else -6),470)
+		draw_circle(Vector2(scroll+px,py),1.4 if region in [0,8] else 1.0,Color(accent,.42))
 	for i in range(coin_positions.size()):
 		if picked.has(i):continue
 		var p=coin_positions[i]+Vector2(0,sin(Time.get_ticks_msec()*0.004+i)*2)
@@ -707,7 +791,7 @@ func _draw():
 	var cp=Campaign.CHECKPOINT
 	draw_rect(Rect2(cp.x-3,cp.y-56,6,94),soil.darkened(0.55))
 	draw_colored_polygon(PackedVector2Array([cp+Vector2(3,-55),cp+Vector2(37,-42),cp+Vector2(3,-29)]),Color("#7cdaa1") if checkpoint else Color("#d7b36b"))
-	var box=Vector2(2380,420)
+	var box=Campaign.CHEST
 	draw_rect(Rect2(box-Vector2(19,13),Vector2(38,30)),Color("#523c34"))
 	draw_rect(Rect2(box-Vector2(16,11),Vector2(32,10)),Color("#ad8653") if not chest_open else Color("#51473c"))
 	draw_rect(Rect2(box-Vector2(4,4),Vector2(8,9)),Color("#e7c778"))
@@ -717,3 +801,8 @@ func _draw():
 	draw_rect(Rect2(portal-Vector2(23,48),Vector2(46,96)),Color("#70bbaa") if open else Color("#343341"))
 	draw_arc(portal,19,0,TAU,30,accent if open else Color("#756b78"),3)
 	for s in shots: draw_circle(s.pos,6,Color("#f5bd71"))
+
+	for f in particles:
+		draw_circle(f.p,2.5,Color(f.c,clampf(f.life*3,0,1)))
+	for i in range(3):
+		draw_arc(portal,23+i*5,clock*1.2+i,clock*1.2+i+2.1,16,Color(accent,.65 if open else .2),2)

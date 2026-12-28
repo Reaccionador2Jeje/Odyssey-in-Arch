@@ -25,14 +25,20 @@ func run():
 	check(not is_instance_valid(g.get_node_or_null("BootFallback")),"boot diagnostic removed after startup")
 	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game","run","p2_run"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size()>=2,"keyboard and joypad mapping: "+action)
+	check(g.music_key=="menu","menu-specific music")
 	g.new_game()
+	check(g.music_key=="region_0","first region-specific music")
 	check(g.music.stream!=null and g.music.stream.loop,"original soundtrack imported and loops")
 	check(preload("res://scripts/art.gd").HEROES.get_width()==672,"prerendered character atlas")
 	check(g.SCENERY.get_width()==1920,"prerendered environment atlas")
+	check(g.world_art.get_width()==2048 and g.terrain_art.get_width()==512 and g.prop_art.get_width()==640,"new biome, terrain and prop atlases")
+	check(g.lift.enabled==false,"moving platform paused during story")
 	check(g.mode=="story" and g.intro_pages.size()>=3,"multi-page prologue")
 	for i in range(g.intro_pages.size()):g.advance_story()
 	check(g.mode=="play","story progresses to play")
+	var regional_music=g.music.stream
 	g.show_map()
+	check(g.music.stream==regional_music,"map does not restart soundtrack")
 	check(g.mode=="map" and not g.player.enabled,"campaign map pauses play")
 	g.set_mode("play")
 	for i in range(50): await physics_frame
@@ -64,6 +70,16 @@ func run():
 	g.set_mode("play")
 	for idx in range(Regions.REGIONS.size()):
 		check(g.region==idx,"region progression "+str(idx))
+		check(g.platforms.size()>=15 and g.hazards.size()==2 and is_instance_valid(g.lift),"region has layered route, hazards and lift")
+		g.player.position=Vector2(85,385)
+		g.refresh_music()
+		check(g.music_key=="region_%d"%idx and g.music.stream!=null and g.music.stream.loop,"unique regional music "+str(idx))
+		g.player.position=g.boss.position
+		g.refresh_music()
+		check(g.music_key=="boss" and g.music.stream!=null,"boss music switches")
+		g.show_pause()
+		check(g.music_key=="boss" and not g.lift.enabled,"pause preserves boss track and freezes moving platform")
+		g.set_mode("play")
 		g.player.position=Campaign.PORTAL
 		g.interact()
 		check(g.region==idx,"portal locked before objectives")
@@ -108,10 +124,26 @@ func run():
 	check(Save.read().completed,"ending persisted")
 	g.continue_game()
 	check(g.mode=="ending","completed game reopens ending")
+	g.show_menu()
+	check(g.music_key=="menu","menu restores title track")
 	g.selected_coop=true
 	g.new_game()
 	g.set_mode("play")
 	check(g.coop and is_instance_valid(g.partner) and g.partner.hero==1,"cooperative mode creates playable GNU")
+	var lift_start=g.lift.position
+	for i in range(18):await physics_frame
+	check(g.lift.position.distance_to(lift_start)>3,"moving platform actually moves")
+	var hp=g.player.hp
+	g.player.position=g.hazards[0].get_center()-Vector2(0,10)
+	g.player.invulnerable=0
+	g.terrain_contact(g.player)
+	check(g.player.hp<hp,"spikes damage player")
+	g.player.position=g.spring_pos-Vector2(0,22)
+	g.player.velocity=Vector2(0,80)
+	g.terrain_contact(g.player)
+	check(g.player.velocity.y< -700,"spring launches player")
+	g.player.position=Vector2(85,385)
+	g.player.velocity=Vector2.ZERO
 	check(not g.player.can_swap and not g.partner.can_swap,"coop disables hero swapping")
 	for i in range(40):await physics_frame
 	var p1x=g.player.position.x

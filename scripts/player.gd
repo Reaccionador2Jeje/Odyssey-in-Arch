@@ -19,6 +19,7 @@ var cooldown = 0.0
 var invulnerable = 0.0
 var jump_buffer = 0.0
 var coyote = 0.0
+var air_dash_used=false
 var dash = 0.0
 var dash_cooldown = 0.0
 var enabled = true
@@ -49,7 +50,8 @@ func _physics_process(delta):
 	var direction = Input.get_axis(prefix+"left",prefix+"right")
 	if absf(direction) > 0.15:
 		facing = 1 if direction > 0 else -1
-	coyote = 0.1 if is_on_floor() else maxf(0,coyote-delta)
+	if is_on_floor():air_dash_used=false
+	coyote = 0.13 if is_on_floor() else maxf(0,coyote-delta)
 	jump_buffer = 0.13 if Input.is_action_just_pressed(prefix+"jump") else maxf(0,jump_buffer-delta)
 	if jump_buffer > 0 and coyote > 0:
 		velocity.y = -620 if hero == 0 else -600
@@ -58,24 +60,26 @@ func _physics_process(delta):
 	if Input.is_action_just_released(prefix+"jump") and velocity.y < -400:
 		velocity.y=-400
 	velocity.y = minf(velocity.y+1100*delta,650)
-	if Input.is_action_just_pressed(prefix+"dash") and dash_cooldown <= 0:
+	if Input.is_action_just_pressed(prefix+"dash") and dash_cooldown <= 0 and not air_dash_used:
 		rolling_hits.clear()
+		air_dash_used=not is_on_floor()
+		velocity.y*=0.2
 		dash = 0.24
 		dash_cooldown = 0.8
 		invulnerable = maxf(invulnerable,0.2)
 	if dash > 0:
 		dash -= delta
-		velocity = Vector2(facing*460,velocity.y*0.25)
+		velocity.x=facing*460
 	else:
 		var run=Input.is_action_pressed(prefix+"run")
 		var speed=(250 if hero==0 else 210)*(1.38 if run else 1.0)
-		var accel=1200.0 if absf(direction)>0.1 else 790.0
+		var accel=(1550.0 if is_on_floor() else 1050.0) if absf(direction)>0.1 else 1050.0
 		velocity.x = move_toward(velocity.x,direction*speed,accel*delta)
 	if Input.is_action_just_pressed(prefix+"attack") and cooldown <= 0:
 		cooldown = 0.32 if hero == 0 else 0.55
 		attack_flash = 0.19
-		attack_chain = (attack_chain+1)%3
-		chain_timer = 0.8
+		attack_chain = attack_chain%3+1
+		chain_timer = 1.0
 		attack_requested.emit(position,facing,hero==1)
 	move_and_slide()
 	queue_redraw()

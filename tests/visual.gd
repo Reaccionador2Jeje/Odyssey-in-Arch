@@ -40,5 +40,12 @@ func run():
 	var level=capture("res://level-visual.png")
 	check(g.hud.visible and is_instance_valid(g.player) and g.camera.is_current(),"play HUD and current camera")
 	check(diversity(level)>100,"level framebuffer contains scenery and sprites")
-	print("VISUAL RESULT: ",4-failures,"/4 passed")
+	var first=level.get_data()
+	for idx in [4,8,11]:
+		g.load_region(idx)
+		g.set_mode("play")
+		await frames()
+		var screenshot=capture("res://region-%d-visual.png"%idx)
+		check(diversity(screenshot)>100 and screenshot.get_data()!=first,"distinct rendered region "+str(idx))
+	print("VISUAL RESULT: ",7-failures,"/7 passed")
 	quit(1 if failures else 0)
