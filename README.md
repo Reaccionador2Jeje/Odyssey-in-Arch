@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.3.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.4.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -12,24 +12,24 @@ cd Odyssey-in-Arch
 sh jugar.sh
 ```
 
-El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y detecta Godot 4 automáticamente y fuerza GL Compatibility. También puedes ejecutar `godot --path .` directamente; la versión 0.3.0 carga las texturas desde su fuente si falta la caché de importación. También puedes importar `project.godot` desde el editor y pulsar F5.
+El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y detecta Godot 4 automáticamente y fuerza GL Compatibility. También puedes ejecutar `godot --path .` directamente; la versión 0.4.0 carga las texturas desde su fuente si falta la caché de importación. También puedes importar `project.godot` desde el editor y pulsar F5.
 
 ## Campaña
 
 - 12 regiones: Antártida, Arch, Debian, Ubuntu, Mint, Fedora, openSUSE, Gentoo, Alpine, Void, NixOS y Kali.
-- 36 habitantes por rescatar, 96 enemigos comunes y 12 jefes, con embestidas, defensa, salto, proyectiles y tormentas.
+- 36 habitantes identificados por nombre, 96 enemigos comunes y 24 jefes (dos por región), con tres fases, embestidas, recuperación vulnerable, salto sísmico, proyectiles en abanico, lluvia de fichas, barridos y tormentas. Los portales requieren vencer a los dos jefes y rescatar a los tres habitantes. Los jefes son representaciones ficticias, no afirmaciones sobre los proyectos reales.
 - Cada nivel tiene 4.260 píxeles virtuales de anchura, recorridos propios con desniveles, plataformas móviles, resortes, trampas, 30 coleccionables de moneda, un cofre y un punto de control.
 - Tux es más veloz y GNU tiene ataques más fuertes. Corre con inercia, rueda contra enemigos, salta para rebotar y ajusta la altura del salto soltando el botón. Combos de tres golpes, embestidas en el aire limitadas por salto, anticipación de cámara y efectos de impacto.
 - Juega en solitario alternando los protagonistas o en cooperativo local con dos jugadores; la cámara es compartida, con reanimación de compañeros, mochila y recursos comunes.
 - Diálogos de varias páginas, mapa de las regiones, menú, pausa, inventario, pociones, ataque y armadura mejorables.
 - Guardado automático al rescatar, abrir cofres y avanzar; punto de control, guardado manual y migración del sistema anterior. Un guardado antiguo que llegó a Kali continúa por las nuevas regiones y conserva la mochila.
-- Banda sonora instrumental original: 12 pistas de región de unos 24 segundos (editadas a partir de tres suites originales), un tema de menú y uno de jefes. Cambio contextual y volumen reducido durante pausa, mapa y mochila; opción de silenciarla. No incluye música de otros videojuegos.
+- Banda sonora instrumental original: 12 pistas de región de unos 30 segundos (editadas a partir de tres suites originales), un tema de menú, uno de jefes y otro exclusivo de Kali. Son composiciones nuevas de estética de plataformas retro, con percusión sincopada, bajos, mallets y timbres de consola. Cambio contextual y volumen reducido durante pausa, mapa y mochila; opción de silenciarla. No incluye música de otros videojuegos.
 
 ## Estilo visual
 
-Los modelos originales de Tux, GNU, máquinas y dragón se crearon con geometría, materiales y luces en Blender. Los atlas 2D se prerenderizan fuera del juego con cámara ortográfica, y los escenarios procedimentales 3D se convierten en texturas con fondo transparente para capas de parallax. El resultado recuerda a la estética general de las plataformas de 16 bits con gráficos prerenderizados, sin reutilizar niveles, melodías, personajes, sprites ni texturas de otros videojuegos.
+Los 24 jefes poseen modelos prerenderizados propios, basados en seis familias de máquinas y criaturas con variaciones de color y ataques identificados por nombre. Los modelos originales de Tux, GNU, máquinas y dragón se crearon con geometría, materiales y luces en Blender. Los atlas 2D se prerenderizan fuera del juego con cámara ortográfica, y los escenarios procedimentales 3D se convierten en texturas con fondo transparente para capas de parallax. El resultado recuerda a la estética general de las plataformas de 16 bits con gráficos prerenderizados, sin reutilizar niveles, melodías, personajes, sprites ni texturas de otros videojuegos.
 
-No hace falta Blender para jugar. Los atlas ya están en el repositorio; para regenerarlos instala Blender e ImageMagick y ejecuta `sh tools/render_art.sh` y `sh tools/render_world.sh`. La actualización incluye 12 fondos, 12 materiales de suelo y 12 atlas de objetos decorativos específicos (36 elementos en tres atlas).
+No hace falta Blender para jugar. Los atlas ya están en el repositorio; para regenerarlos instala Blender e ImageMagick y ejecuta `sh tools/render_art.sh` y `sh tools/render_world.sh` y `sh tools/render_bosses.sh`. La actualización incluye 12 fondos, 12 materiales de suelo y 12 atlas de objetos decorativos específicos (36 elementos en tres atlas).
 
 ## Controles
 
@@ -68,3 +68,22 @@ Actualiza con `git pull origin main` y ejecuta `sh jugar.sh`. Si vienes de una v
 GL Compatibility, resolución virtual 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Pruebas headless y comprobación visual automatizada mediante OpenGL por software en CI; queda pendiente una partida manual completa y medir rendimiento y mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
 
 La historia es ficción satírica. El código se publica con la licencia GPL-3.0 escogida en este repositorio, sin garantía (LICENSE). Las marcas y mascotas de terceros pertenecen a sus titulares; la licencia de esos elementos debe revisarse antes de una distribución comercial. Los gráficos y la banda sonora son originales de este proyecto.
+
+## Reparto de la expansión
+
+| Región | Jefe regional | Segundo jefe |
+|---|---|---|
+| Antártida | Windows 11 | Microsoft 365 |
+| Arch | macOS | Adobe Creative Cloud |
+| Debian | Autodesk AutoCAD | Adobe Photoshop |
+| Ubuntu | Roblox | Unity Pro |
+| Mint | Spotify Premium | Discord Nitro |
+| Fedora | ChatGPT | Microsoft Copilot |
+| openSUSE | Google Gemini | Midjourney |
+| Gentoo | Oracle Database | MATLAB |
+| Alpine | Apple iOS | Google Play |
+| Void | Grok | Claude |
+| NixOS | Sora | Runway |
+| Kali | Kali, dragón de los portales | Google Chrome |
+
+El bestiario del menú presenta los habitantes y los dos proyectos de cada región. Los proyectos son nombres de referencia para la sátira del universo ficticio; no todos tienen las mismas licencias, modelos de negocio ni características reales. Un guardado v2 con un jefe ya derrotado conserva el progreso de esa región. Para enfrentar todas las nuevas batallas, empieza una partida nueva. No se usan logotipos oficiales. Los 15 temas duran cerca de 30 segundos, son loops de prototipo y no recrean música de otros juegos.

@@ -2,6 +2,8 @@ extends SceneTree
 const GameScene = preload("res://scenes/main.tscn")
 const Save = preload("res://scripts/save.gd")
 const Regions = preload("res://scripts/regions.gd")
+const Cast=preload("res://scripts/cast.gd")
+const Colossus=preload("res://scripts/colossus.gd")
 const Campaign = preload("res://scripts/campaign.gd")
 var checks = 0
 var failures = 0
@@ -26,6 +28,11 @@ func run():
 	for action in ["left","right","jump","attack","dash","swap","interact","inventory","heal","pause_game","run","p2_run"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size()>=2,"keyboard and joypad mapping: "+action)
 	check(g.music_key=="menu","menu-specific music")
+	check(g.music.stream.get_length()>29,"new 30-second soundtrack")
+	g.show_cast(11)
+	check(g.mode=="controls" and g.overlay.get_child_count()>1,"bestiary opens")
+	g.show_menu()
+	check(Cast.BOSSES.size()==24 and Cast.ALLIES.size()==12,"expanded named cast")
 	g.new_game()
 	check(g.music_key=="region_0","first region-specific music")
 	check(g.music.stream!=null and g.music.stream.loop,"original soundtrack imported and loops")
@@ -74,11 +81,29 @@ func run():
 		g.player.position=Vector2(85,385)
 		g.refresh_music()
 		check(g.music_key=="region_%d"%idx and g.music.stream!=null and g.music.stream.loop,"unique regional music "+str(idx))
-		g.player.position=g.boss.position
+		check(g.boss.project==Cast.boss(idx)[0] and g.miniboss.project==Cast.boss(idx,true)[0],"both named project bosses")
+		check(g.boss.render_size>=200 and g.miniboss.render_size>=160 and Colossus.ATLAS.get_width()==1152,"larger original boss art")
+		g.player.position=g.miniboss.position
 		g.refresh_music()
-		check(g.music_key=="boss" and g.music.stream!=null,"boss music switches")
+		check(g.music_key=="boss","miniboss uses battle music")
+		g.miniboss.locked_target=g.player.position
+		g.miniboss.current_move=g.miniboss.pattern
+		g.miniboss.volley()
+		check(g.shots.size()>0 or g.miniboss.jumping,"miniboss executes unique attack")
+		g.shots.clear()
+		g.player.position=g.boss.position
+		var full=g.boss.hp
+		g.boss.hp=roundi(full*.55)
+		g.boss._physics_process(0.016)
+		check(g.boss.phase==1,"second battle phase")
+		g.boss.hp=roundi(full*.2)
+		g.boss._physics_process(0.016)
+		check(g.boss.phase==2,"third battle phase")
+		g.boss.hp=full
+		g.refresh_music()
+		check(g.music_key==("final" if idx==11 else "boss") and g.music.stream!=null,"boss music switches")
 		g.show_pause()
-		check(g.music_key=="boss" and not g.lift.enabled,"pause preserves boss track and freezes moving platform")
+		check(g.music_key==("final" if idx==11 else "boss") and not g.lift.enabled,"pause preserves boss track and freezes moving platform")
 		g.set_mode("play")
 		g.player.position=Campaign.PORTAL
 		g.interact()
@@ -106,15 +131,19 @@ func run():
 		var before=e.hp
 		g.attack(e.position-Vector2(30,0),1,true)
 		check(e.hp<before,"melee hits forward enemy")
+		g.boss.hurt(9999)
+		g.player.position=Campaign.PORTAL
+		g.interact()
+		check(g.region==idx and g.boss_dead and not g.miniboss_dead,"second boss required to open portal")
 		for enemy in g.enemies:
 			if is_instance_valid(enemy) and enemy.active: enemy.hurt(9999)
-		check(g.boss_dead and g.dead.size()==9,"all enemy defeats registered")
+		check(g.boss_dead and g.miniboss_dead and g.dead.size()==10,"all enemy defeats registered")
 		g.save_game()
 		var saved=Save.read()
-		check(saved.region==idx and saved.rescued.size()==3 and saved.boss_dead,"saved state round-trip")
+		check(saved.region==idx and saved.rescued.size()==3 and saved.boss_dead and saved.miniboss_dead,"saved state round-trip")
 		g.continue_game()
 		await process_frame
-		check(g.rescued.size()==3 and g.boss_dead,"continue restores rescue and boss state")
+		check(g.rescued.size()==3 and g.boss_dead and g.miniboss_dead,"continue restores rescue and boss state")
 		check(g.checkpoint and g.chest_open and g.picked.has(0) and g.player.position.distance_to(Campaign.CHECKPOINT)<60,"checkpoint and loot restored")
 		g.player.position=Campaign.PORTAL
 		g.interact()

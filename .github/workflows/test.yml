@@ -59,15 +59,16 @@ jobs:
             menu-visual.png
             level-visual.png
             region-*-visual.png
+            boss-visual.png
             clean-start.log
             visual.log
           if-no-files-found: ignore
       - name: Archive source
         if: success()
         run: |
-          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.3.0-source.zip
+          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.4.0-source.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Odyssey-in-Arch-0.3.0-source
-          path: Odyssey-in-Arch-0.3.0-source.zip
+          name: Odyssey-in-Arch-0.4.0-source
+          path: Odyssey-in-Arch-0.4.0-source.zip

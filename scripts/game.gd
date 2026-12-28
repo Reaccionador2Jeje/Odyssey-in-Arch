@@ -12,6 +12,9 @@ const PortraitStrip=preload("res://scripts/screenshot_portrait.gd")
 const Assets=preload("res://scripts/assets.gd")
 const Art=preload("res://scripts/art.gd")
 var SCENERY:Texture2D
+const Cast=preload("res://scripts/cast.gd")
+const Colossus=preload("res://scripts/colossus.gd")
+const MIDBOSS_ID=9
 const Lift=preload("res://scripts/lift.gd")
 var world_art:Texture2D
 var terrain_art:Texture2D
@@ -64,6 +67,8 @@ var boss_dead = false
 var enemies: Array = []
 var shots: Array = []
 var boss: CharacterBody2D
+var miniboss:CharacterBody2D
+var miniboss_dead=false
 var mode = "menu"
 var completed = false
 var cages = [Vector2(310,310),Vector2(1080,230),Vector2(1450,420)]
@@ -95,7 +100,7 @@ func set_music(key:String):
 	if key==music_key:return
 	music_key=key
 	music.stop()
-	var path="res://assets/audio/"+("odyssey.ogg" if key=="menu" else ("boss.ogg" if key=="boss" else "regions/"+key+".ogg"))
+	var path="res://assets/audio/"+("odyssey.ogg" if key=="menu" else (key+".ogg" if key in ["boss","final"] else "regions/"+key+".ogg"))
 	var song=Assets.song(path)
 	music.stream=song
 	if song!=null:
@@ -106,9 +111,20 @@ func refresh_music():
 	if mode in ["menu","controls","confirm","ending"]:
 		set_music("menu")
 	else:
-		var near_boss=not boss_dead and is_instance_valid(boss) and (absf(player.position.x-boss.position.x)<440 or (is_instance_valid(partner) and absf(partner.position.x-boss.position.x)<440))
-		if mode in ["play","story"]:set_music("boss" if near_boss else "region_%d"%region)
+		var near_boss=nearest_boss()
+		if mode in ["play","story"]:
+			set_music(("final" if near_boss==boss and region==11 else "boss") if is_instance_valid(near_boss) else "region_%d"%region)
 	music.volume_db=-22 if mode in ["pause","inventory","map","dead"] else -13
+
+func nearest_boss():
+	var nearest=null
+	var distance=460.0
+	for e in [boss,miniboss]:
+		if not is_instance_valid(e) or not e.active:continue
+		var d=absf(player.position.x-e.position.x)
+		if is_instance_valid(partner):d=minf(d,absf(partner.position.x-e.position.x))
+		if d<distance:nearest=e;distance=d
+	return nearest
 
 func toggle_music():
 	music_on=not music_on
@@ -286,8 +302,20 @@ func show_menu():
 	button(v,"Nueva partida · cooperativo local",func():selected_coop=true;confirm_new_game())
 	button(v,"Continuar",continue_game,Save.read().is_empty())
 	button(v,"Controles y opciones",show_controls)
+	button(v,"Reparto y bestiario",show_cast)
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.3.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"Versión 0.4.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+
+func show_cast(page:int=0):
+	set_mode("controls")
+	var idx=clampi(page,0,Regions.REGIONS.size()-1)
+	var v=menu_box("Reparto y bestiario",Regions.REGIONS[idx].name+"  ·  "+str(idx+1)+"/12")
+	for character in Cast.ALLIES[idx]:make_label(v,character,17)
+	make_label(v,Cast.name_for(idx,true),17,Color("#f0bd88"))
+	make_label(v,Cast.name_for(idx),17,Color("#f0bd88"))
+	focus_button(button(v,"Siguiente región",func():show_cast((idx+1)%12)))
+	button(v,"Anterior región",func():show_cast((idx+11)%12))
+	button(v,"Volver",show_menu)
 
 func confirm_new_game():
 	if Save.read().is_empty():
@@ -319,6 +347,7 @@ func show_story():
 	stage_page=0
 	var data=Regions.REGIONS[region]
 	intro_pages.assign(str(data.intro).split("\n"))
+	intro_pages.append(Cast.ALLIES[region][0]+": ¡"+Cast.boss(region,true)[0]+" y "+Cast.boss(region)[0]+" custodian los portales!")
 	if region==0:
 		intro_pages.push_front("Antártida, al amanecer. Una grieta violeta arrastra a los habitantes del pueblo.")
 		intro_pages.append("Tux: No dejaremos a nadie atrás. ¡Comienza nuestra odisea!")
@@ -331,7 +360,7 @@ func story_page():
 	var l=make_label(v,intro_pages[stage_page],21)
 	l.custom_minimum_size.y=85
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	make_label(v,"%d / %d    •    Rescata a tres habitantes y vence al jefe."%[stage_page+1,intro_pages.size()],15)
+	make_label(v,"%d / %d    •    Rescata a tres habitantes y vence a ambos jefes."%[stage_page+1,intro_pages.size()],15)
 	focus_button(button(v,"Siguiente" if stage_page+1<intro_pages.size() else "Comenzar",advance_story))
 	button(v,"Saltar diálogo",func():set_mode("play"))
 
@@ -381,7 +410,7 @@ func load_region(index: int):
 		remove_child(world)
 		world.queue_free()
 	region = clampi(index,0,Regions.REGIONS.size()-1)
-	rescued.clear(); dead.clear(); boss_dead=false; enemies.clear(); shots.clear()
+	rescued.clear(); dead.clear(); boss_dead=false; miniboss_dead=false; enemies.clear(); shots.clear()
 	partner=null
 	checkpoint=false;chest_open=false;effects.clear();picked.clear();coin_positions.clear()
 	world = Node2D.new()
@@ -437,9 +466,23 @@ func load_region(index: int):
 	camera.make_current()
 	for i in range(Campaign.ENEMY_X.size()):
 		spawn_enemy(Campaign.stand(region,Campaign.ENEMY_X[i],16),i,false,Campaign.enemy_kind(region,i))
-	boss=spawn_enemy(Campaign.stand(region,Campaign.BOSS_X,31),BOSS_ID,true,Regions.REGIONS[region].kind)
+	boss=spawn_colossus(Campaign.BOSS_X,BOSS_ID,false)
+	miniboss=spawn_colossus(2540.0,MIDBOSS_ID,true)
 	update_hud()
 	queue_redraw()
+
+func spawn_colossus(x:float,id:int,minor:bool):
+	var e=Colossus.new()
+	e.configure(Cast.boss(region,minor),Cast.index(region,minor),minor)
+	e.position=Campaign.stand(region,x,e.height/2)
+	e.target=player;e.alternate=partner
+	e.hp=roundi((180+region*20 if minor else 280+region*29)*(1.25 if coop else 1.0))
+	if region==11 and not minor:e.hp=720 if not coop else 900
+	e.max_hp=e.hp
+	e.defeated.connect(func(enemy):enemy_defeated(enemy,id))
+	e.shoot.connect(func(origin,direction,damage):add_boss_shot(origin,direction,damage,e.tint,e.phase))
+	world.add_child(e);enemies.append(e)
+	return e
 
 func spawn_enemy(pos: Vector2, id: int, is_boss: bool, kind: String) -> CharacterBody2D:
 	var e = Enemy.new()
@@ -460,9 +503,15 @@ func spawn_enemy(pos: Vector2, id: int, is_boss: bool, kind: String) -> Characte
 func enemy_defeated(enemy, id: int):
 	if not dead.has(id): dead.append(id)
 	if enemy.boss:
-		boss_dead = true
-		coins += 45
-		toast("¡Jefe vencido! Rescata a todos para activar el portal.")
+		if id==MIDBOSS_ID:miniboss_dead=true
+		else:boss_dead=true
+		coins+=35 if id==MIDBOSS_ID else 70
+		potions+=1
+		for actor in [player,partner]:
+			if is_instance_valid(actor) and not actor.downed:actor.hp=mini(actor.max_hp,actor.hp+25)
+		emit_fx(enemy.position,Color("#ffcf8c"),24)
+		shake=7
+		toast("¡"+enemy.project+" derrotado!"+(" Portal listo." if boss_dead and miniboss_dead and rescued.size()==3 else " Continúa el rescate."))
 	else:
 		coins += 10
 		toast("+10 monedas")
@@ -471,12 +520,15 @@ func enemy_defeated(enemy, id: int):
 func add_shot(origin: Vector2, direction: Vector2, damage: int):
 	shots.append({"pos":origin,"vel":direction*220,"damage":damage,"life":3.0})
 
+func add_boss_shot(origin:Vector2,direction:Vector2,damage:int,color:Color,phase:int):
+	if shots.size()<90:shots.append({"pos":origin,"vel":direction*(250+phase*32),"damage":damage,"life":3.0,"color":color,"radius":8+phase})
+
 func attack(origin: Vector2, dir: int, heavy: bool):
 	var range_x = 90 if heavy else 76
 	for e in enemies:
 		if not is_instance_valid(e) or not e.active: continue
 		var d = e.position-origin
-		if absf(d.y)<65 and absf(d.x)<range_x and d.x*dir>=-15:
+		if absf(d.y)<(100 if e.boss else 65) and absf(d.x)<range_x+(e.radius if e.boss else 0) and d.x*dir>=(-e.radius if e.boss else -15):
 			var actor=player if player.position.distance_to(origin)<5 else partner
 			var combo= is_instance_valid(actor) and actor.position.distance_to(origin)<5 and actor.attack_chain==3
 			var damage=(27 if heavy else 18)+power*5+(12 if combo else 0)
@@ -518,14 +570,14 @@ func interact(actor=null):
 			rescued.append(i)
 			rescued_total+=1
 			coins+=15
-			toast("¡Habitante rescatado! +15 monedas")
+			toast("¡"+Cast.ALLIES[region][i]+" rescatado! +15 monedas")
 			save_game()
-			toast("¡Habitante rescatado! +15 monedas")
+			toast("¡"+Cast.ALLIES[region][i]+" rescatado! +15 monedas")
 			update_hud()
 			return
 	if actor.position.distance_to(Campaign.PORTAL)<95:
 		if completed: return
-		if not boss_dead or rescued.size()<3:
+		if not boss_dead or not miniboss_dead or rescued.size()<3:
 			toast("Portal cerrado: faltan objetivos.")
 			return
 		fragments+=1
@@ -551,7 +603,7 @@ func show_ending():
 
 func save_game():
 	if not is_instance_valid(player): return
-	var data = {"version":2,"coop":coop,"armor":armor,"partner_hp":partner.hp if is_instance_valid(partner) else 100,"checkpoint":checkpoint,"chest":chest_open,"picked":picked,"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
+	var data = {"version":3,"coop":coop,"armor":armor,"partner_hp":partner.hp if is_instance_valid(partner) else 100,"checkpoint":checkpoint,"chest":chest_open,"picked":picked,"region":region,"coins":coins,"potions":potions,"power":power,"rescued_total":rescued_total,"fragments":fragments,"rescued":rescued,"dead":dead,"boss_dead":boss_dead,"miniboss_dead":miniboss_dead,"hero":player.hero,"hp":player.hp,"completed":completed,"time":play_time}
 	if Save.write(data): toast("Partida guardada")
 	else: toast("No se pudo guardar")
 
@@ -559,6 +611,7 @@ func continue_game():
 	var data = Save.read()
 	if data.is_empty(): return
 	var old=int(data.get("version",1))==1
+	var old_roster=int(data.get("version",1))<3
 	var old_kali=old and int(data.get("region",0))==6
 	coop=bool(data.get("coop",false))
 	setup_input()
@@ -584,6 +637,9 @@ func continue_game():
 			enemies[id].active=false
 			enemies[id].queue_free()
 	boss_dead=dead.has(BOSS_ID)
+	if old_roster and boss_dead and not dead.has(MIDBOSS_ID):
+		dead.append(MIDBOSS_ID);miniboss.active=false;miniboss.queue_free()
+	miniboss_dead=dead.has(MIDBOSS_ID)
 	player.hero=clampi(int(data.get("hero",0)),0,1)
 	player.hp=clampi(int(data.get("hp",100)),1,100)
 	if coop:
@@ -610,9 +666,11 @@ func update_hud():
 	partner_label.visible=coop
 	if coop and is_instance_valid(partner): partner_label.text="GNU: %d/100 PV"%partner.hp + (" (caído)" if partner.downed else "")
 	goal.text="%s  •  Rescates %d/3  •  Pociones %d"%[Regions.REGIONS[region].name,rescued.size(),potions]
-	boss_label.text=Regions.REGIONS[region].boss if not boss_dead else ("Portal abierto" if rescued.size()==3 else "Jefe derrotado")
-	boss_bar.max_value=boss.max_hp if is_instance_valid(boss) else 100
-	boss_bar.value=boss.hp if is_instance_valid(boss) and not boss_dead else 0
+	var current=nearest_boss()
+	boss_label.text=current.title+" · Fase "+str(current.phase+1) if is_instance_valid(current) else ("Portal abierto" if boss_dead and miniboss_dead and rescued.size()==3 else "Jefes: %d/2"%[int(boss_dead)+int(miniboss_dead)])
+	boss_bar.visible=is_instance_valid(current)
+	boss_bar.max_value=current.max_hp if is_instance_valid(current) else 100
+	boss_bar.value=current.hp if is_instance_valid(current) else 0
 	hint.text="P1: A/D, Espacio, J, E  •  P2: flechas, M, L  •  P mapa" if coop else ("Stick mover  •  A saltar  •  X atacar  •  Y cambiar  •  RB interactuar  •  LB mochila" if not Input.get_connected_joypads().is_empty() else "A/D mover  •  Shift correr  •  Espacio saltar  •  J atacar  •  E interactuar  •  I mochila")
 
 func collect_tokens(actor: CharacterBody2D):
@@ -778,15 +836,26 @@ func _draw():
 		draw_circle(p-Vector2(1,1),4,Color("#fff0a0"))
 	for i in range(cages.size()):
 		var p=cages[i]
+		var name=Cast.ALLIES[region][i].split(",")[0]
+		draw_string(ThemeDB.fallback_font,p+Vector2(-25,-43),name,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff0d4"))
 		if rescued.has(i):
 			draw_rect(Rect2(p-Vector2(13,2),Vector2(26,4)),accent)
 		else:
 			draw_rect(Rect2(p-Vector2(16,18),Vector2(32,36)),Color("#25323b"))
-			draw_circle(p,9,Color("#f2d19a"))
+			# Each captive has a different costume, complexion and silhouette.
+			var colors=[Color("#f4c18e"),Color("#91c9de"),Color("#add88e"),Color("#d5abd9"),Color("#e8ab78"),Color("#d7d7cd")]
+			var clothing=colors[(region*3+i)%colors.size()]
+			draw_circle(p+Vector2(0,-6),8,Color("#e9c39b") if i!=2 else Color("#d9b18e"))
+			draw_rect(Rect2(p-Vector2(8,-2),Vector2(16,14)),clothing)
+			draw_circle(p+Vector2(-3,-6),1.4,Color("#302d35"))
+			draw_circle(p+Vector2(3,-6),1.4,Color("#302d35"))
+			if i==0:draw_rect(Rect2(p-Vector2(11,15),Vector2(22,5)),Color("#344557"))
+			elif i==1:draw_arc(p+Vector2(0,-11),8,PI,TAU,12,Color("#704939"),4)
+			else:draw_circle(p+Vector2(5,-13),4,clothing)
 			for j in range(4):draw_rect(Rect2(p.x-15+j*9,p.y-18,3,36),Color("#a2a9a6"))
 			draw_rect(Rect2(p-Vector2(18,20),Vector2(36,4)),Color("#d0ad70"))
 			draw_circle(p-Vector2(0,31),4,Color("#f6d984"))
-	var open=boss_dead and rescued.size()==3
+	var open=boss_dead and miniboss_dead and rescued.size()==3
 	var portal=Campaign.PORTAL
 	var cp=Campaign.CHECKPOINT
 	draw_rect(Rect2(cp.x-3,cp.y-56,6,94),soil.darkened(0.55))
@@ -800,7 +869,12 @@ func _draw():
 	draw_rect(Rect2(portal-Vector2(31,57),Vector2(62,106)),soil.darkened(0.5))
 	draw_rect(Rect2(portal-Vector2(23,48),Vector2(46,96)),Color("#70bbaa") if open else Color("#343341"))
 	draw_arc(portal,19,0,TAU,30,accent if open else Color("#756b78"),3)
-	for s in shots: draw_circle(s.pos,6,Color("#f5bd71"))
+	for s in shots:
+		var radius=float(s.get("radius",6))
+		var color:Color=s.get("color",Color("#f5bd71"))
+		draw_circle(s.pos,radius+3,Color(color,.3))
+		draw_circle(s.pos,radius,color)
+		draw_circle(s.pos,radius*.44,Color("#fff5d3"))
 
 	for f in particles:
 		draw_circle(f.p,2.5,Color(f.c,clampf(f.life*3,0,1)))

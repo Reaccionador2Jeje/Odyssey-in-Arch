@@ -14,12 +14,13 @@ static func texture(path:String) -> Texture2D:
 	return null
 
 static func song(path:String) -> AudioStreamOggVorbis:
-	if imported_available(path):
-		var imported=ResourceLoader.load(path) as AudioStreamOggVorbis
-		if imported!=null:return imported
+	# Prefer updated source so a stale editor cache cannot replay an obsolete soundtrack.
 	if FileAccess.file_exists(path):
 		var stream=AudioStreamOggVorbis.load_from_file(path)
 		if stream!=null:return stream
+	if imported_available(path):
+		var imported=ResourceLoader.load(path) as AudioStreamOggVorbis
+		if imported!=null:return imported
 	push_warning("Odyssey: pista no disponible: "+path)
 	return null
 
