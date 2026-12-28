@@ -32,7 +32,8 @@ jobs:
           grep -q 'menú listo; texturas OK' clean-start.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' clean-start.log; then exit 1; fi
           "$GODOT" --headless --path . --script res://tests/smoke.gd 2>&1 | tee clean-tests.log
-          if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' clean-tests.log; then exit 1; fi
+          "$GODOT" --headless --path . --script res://tests/adventure.gd 2>&1 | tee adventure.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' clean-tests.log adventure.log; then exit 1; fi
       - name: Import and run tests
         run: |
           set -euo pipefail
@@ -60,15 +61,18 @@ jobs:
             level-visual.png
             region-*-visual.png
             boss-visual.png
+            map-visual.png
+            cart-visual.png
+            adventure.log
             clean-start.log
             visual.log
           if-no-files-found: ignore
       - name: Archive source
         if: success()
         run: |
-          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.4.0-source.zip
+          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.5.0-source.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Odyssey-in-Arch-0.4.0-source
-          path: Odyssey-in-Arch-0.4.0-source.zip
+          name: Odyssey-in-Arch-0.5.0-source
+          path: Odyssey-in-Arch-0.5.0-source.zip

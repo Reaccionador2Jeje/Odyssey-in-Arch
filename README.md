@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.4.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.5.0 — Los portales.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -12,7 +12,7 @@ cd Odyssey-in-Arch
 sh jugar.sh
 ```
 
-El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y detecta Godot 4 automáticamente y fuerza GL Compatibility. También puedes ejecutar `godot --path .` directamente; la versión 0.4.0 carga las texturas desde su fuente si falta la caché de importación. También puedes importar `project.godot` desde el editor y pulsar F5.
+El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y detecta Godot 4 automáticamente y fuerza GL Compatibility. También puedes ejecutar `godot --path .` directamente; la versión 0.5.0 carga las texturas desde su fuente si falta la caché de importación. También puedes importar `project.godot` desde el editor y pulsar F5.
 
 ## Campaña
 
@@ -47,7 +47,7 @@ No hace falta Blender para jugar. Los atlas ya están en el repositorio; para re
 | Mapa | P | — | Back |
 | Pausa | Esc | — | Start |
 
-Dos mandos deben estar conectados como dispositivos 0 y 1. No hay multijugador online. Los nombres de botones siguen la distribución Xbox; Godot adapta otros mandos compatibles.
+Dos mandos deben estar conectados como dispositivos 0 y 1. En tramos especiales: E/RB activa el mecanismo, Espacio/A salta o suelta, S/abajo bucea. No hay multijugador online. Los nombres de botones siguen la distribución Xbox; Godot adapta otros mandos compatibles.
 
 ## Pruebas
 
@@ -65,7 +65,7 @@ Actualiza con `git pull origin main` y ejecuta `sh jugar.sh`. Si vienes de una v
 
 ## Rendimiento y límites
 
-GL Compatibility, resolución virtual 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Pruebas headless y comprobación visual automatizada mediante OpenGL por software en CI; queda pendiente una partida manual completa y medir rendimiento y mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
+GL Compatibility, resolución interna 480×270 con escala a 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Pruebas headless y comprobación visual automatizada mediante OpenGL por software en CI; queda pendiente una partida manual completa y medir rendimiento y mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
 
 La historia es ficción satírica. El código se publica con la licencia GPL-3.0 escogida en este repositorio, sin garantía (LICENSE). Las marcas y mascotas de terceros pertenecen a sus titulares; la licencia de esos elementos debe revisarse antes de una distribución comercial. Los gráficos y la banda sonora son originales de este proyecto.
 
@@ -87,3 +87,16 @@ La historia es ficción satírica. El código se publica con la licencia GPL-3.0
 | Kali | Kali, dragón de los portales | Google Chrome |
 
 El bestiario del menú presenta los habitantes y los dos proyectos de cada región. Los proyectos son nombres de referencia para la sátira del universo ficticio; no todos tienen las mismas licencias, modelos de negocio ni características reales. Un guardado v2 con un jefe ya derrotado conserva el progreso de esa región. Para enfrentar todas las nuevas batallas, empieza una partida nueva. No se usan logotipos oficiales. Los 15 temas duran cerca de 30 segundos, son loops de prototipo y no recrean música de otros juegos.
+
+## Expansión 0.5.0 — Aventura de 16 bits
+
+- Resolución interna 480×270 y ampliación a ventana 960×540; cámara con anticipación, seguimiento vertical, marcos de combate y HUD clásico.
+- 12 nuevas capas de profundidad con escenas prerenderizadas, decoración en primer plano, cascadas y 32 poses adicionales de Tux y GNU. Rampas con colisión convexa.
+- Cañones de lanzamiento (Antártida y openSUSE), cuerdas (Arch, Mint y NixOS), vagonetas con salto y obstáculos (Debian, Gentoo y Void), agua con control de profundidad (Fedora y Alpine), persecuciones (Ubuntu y Kali).
+- Dos rutas secretas por región: siete fichas contra reloj, recompensa persistente, música de desafío. Las arenas de los 24 jefes tienen cierre y cámara propios.
+- Mapamundi interactivo tras los portales y desde pausa. Puedes repetir las regiones anteriores en modo práctica; el modo práctica no sobrescribe el guardado ni transfiere premios.
+- Cuatro pistas originales adicionales (bonus, mina, agua, persecución), ocho efectos sonoros. Los temas anteriores se conservan.
+- Regenera los nuevos atlas con `sh tools/render_depth.sh` y `sh tools/render_motion.sh`.
+- Pruebas de mecanismos: `godot --headless --path . --script tests/adventure.gd`. Las pruebas verifican estados y movimiento, no sustituyen una partida humana completa.
+
+Los mecanismos ofrecen rutas opcionales dentro de los niveles existentes; las rutas secretas son tramos de plataformas con temporizador, no escenas independientes. La resolución reducida busca dar aspecto retro y reducir trabajo gráfico, sin prometer FPS específicos en hardware antiguo.

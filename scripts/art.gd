@@ -3,21 +3,28 @@ extends RefCounted
 const Assets=preload("res://scripts/assets.gd")
 static var HEROES:Texture2D
 static var ENEMIES:Texture2D
+static var MOTION:Texture2D
 static func prepare():
 	if HEROES==null:HEROES=Assets.texture("res://assets/sprites/heroes.png")
 	if ENEMIES==null:ENEMIES=Assets.texture("res://assets/sprites/enemies.png")
+	if MOTION==null:MOTION=Assets.texture("res://assets/sprites/motion_v5.webp")
 
 const CELL=112
 const TYPES=["walker","shooter","shield","hopper","charge","storm","dragon"]
-static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,scale:float=1.0,rolling:bool=false):
+static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,scale:float=1.0,rolling:bool=false,shape:Vector2=Vector2.ONE,swimming:bool=false,riding:bool=false,falling:bool=false,injured:bool=false):
 	var t=Time.get_ticks_msec()
-	var frame=5 if attacking else (4 if air else (int(t/105)%4 if moving else 0))
+	var frame=5 if attacking else (4 if air or swimming or riding else (int(t/105)%4 if moving else 0))
 	# Soft contact shadow remains cheap on an OpenGL compatibility renderer.
 	if not air:n.draw_set_transform(Vector2(0,21*scale),0,Vector2(1,0.28));n.draw_circle(Vector2.ZERO,19*scale,Color(0.025,0.03,0.04,0.32))
 	var angle=0.0
 	if rolling:angle=fmod(t*0.027,TAU)*facing
-	n.draw_set_transform(Vector2.ZERO,angle,Vector2(facing*scale,scale))
-	if HEROES!=null:
+	elif swimming:angle=facing*.35
+	elif riding:angle=sin(t*.008)*.065
+	n.draw_set_transform(Vector2.ZERO,angle,Vector2(facing*scale*shape.x,scale*shape.y))
+	if MOTION!=null and (moving or air or attacking or swimming or riding or injured):
+		var pose=14 if injured else (15 if attacking else (10+int(t/140)%2 if swimming else (13 if riding else ((9 if falling else 8) if air else int(t/70)%8))))
+		n.draw_texture_rect_region(MOTION,Rect2(-42,-49,84,84),Rect2(pose*CELL,id*CELL,CELL,CELL))
+	elif HEROES!=null:
 		n.draw_texture_rect_region(HEROES,Rect2(-42,-49,84,84),Rect2(frame*CELL,id*CELL,CELL,CELL))
 	else:
 		n.draw_circle(Vector2(0,-4),19*scale,Color("#34445f") if id==0 else Color("#916d52"))

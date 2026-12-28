@@ -10,5 +10,5 @@ static func read(path: String = PATH) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
 	var result = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(result)!=TYPE_DICTIONARY: return {}
-	if not (int(result.get("version",0)) in [1,2,3]): return {}
+	if not (int(result.get("version",0)) in [1,2,3,4]): return {}
 	return result
