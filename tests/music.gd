@@ -11,6 +11,8 @@ func run():
 	var g=Scene.instantiate()
 	root.add_child(g)
 	await process_frame
+	var jump = g.sfx_streams.get("jump")
+	check(jump != null and not jump.loop and jump.get_length() > 0 and jump.get_length() <= 0.2,"short one-shot jump sound")
 	var keys=["menu","boss","final","bonus","cart","water","chase"]
 	for i in range(12):keys.append("region_%d"%i)
 	var hashes={}
