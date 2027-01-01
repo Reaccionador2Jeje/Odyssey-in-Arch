@@ -1,6 +1,14 @@
 # Odyssey in Arch
 
-**0.7.0 — La segunda red.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Basalto, el dragón de los portales.
+**0.8.0** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Basalto, el dragón de los portales.
+
+## Novedades de 0.8.0
+
+- En las 24 regiones, la apertura y el desenlace se reproducen automáticamente. Enter o A avanza, P pausa y Esc o B salta. Los 48 guardianes tienen una presentación que se puede saltar antes del combate.
+- El menú muestra a los protagonistas en marcha. Los 16 héroes usan 12 fotogramas de carrera cada uno, prerenderizados en Blender. Para regenerar el atlas con Blender e ImageMagick, ejecuta `blender -b -t 6 -P tools/render_stride.py`. No necesitas esos programas para jugar.
+- La cámara y la interfaz conservan el campo de visión de 960×540 unidades. El paisaje combina fondo, cielo en movimiento, relieve, objetos del escenario y primer plano. El retrato identifica al héroe activo.
+- En **Controles y opciones**, el detalle ligero limita el renderizado a 30 FPS y reduce partículas, vegetación y haces de luz. Se selecciona inicialmente para Intel HD 3000 o Intel SNB si el controlador expone ese nombre. El completo admite hasta 60 FPS. Son límites, no resultados de rendimiento. Ambos mantienen las físicas y los controles.
+- Puedes silenciar los efectos y el ambiente por separado de la música. Se guardan las preferencias en `user://preferences.cfg`, independiente de la partida. Los cuatro ambientes y nueve efectos nuevos se sintetizan al iniciar. El salto conserva su soplido corto.
 
 ## Cómo jugar
 
@@ -21,7 +29,7 @@ El lanzador prefiere el ejecutable local `./Godot_v4.8-stable_linux.x86_64` y de
 - Cada nivel tiene 4.260 píxeles virtuales de anchura, recorridos propios con desniveles, plataformas móviles, resortes, trampas, 30 coleccionables de moneda, un cofre y un punto de control.
 - Tux es más veloz y GNU tiene ataques más fuertes. Corre con inercia, rueda contra enemigos, salta para rebotar y ajusta la altura del salto soltando el botón. Combos de tres golpes, embestidas en el aire limitadas por salto, anticipación de cámara y efectos de impacto.
 - Juega en solitario alternando los protagonistas o en cooperativo local con dos jugadores; la cámara es compartida, con reanimación de compañeros, mochila y recursos comunes.
-- Diálogos de varias páginas, mapa de las regiones, menú, pausa, inventario, pociones, ataque y armadura mejorables.
+- Escenas a pantalla completa, mapa de las regiones, menú, pausa, inventario, pociones, ataque y armadura mejorables.
 - Guardado automático al rescatar, abrir cofres y avanzar; punto de control, guardado manual y migración del sistema anterior. Un guardado antiguo que llegó a Kali continúa por las nuevas regiones y conserva la mochila.
 - Banda sonora instrumental original: 19 composiciones independientes, de aproximadamente 52 segundos: 12 regiones, menú, jefe, jefe final, bonus, vagonetas, agua y persecución. Arreglos originales de estética de consola de 16 bits, con instrumentos muestreados, síncopas, percusión acústica, bajos y armonías variadas. Transiciones de 0,7 segundos entre pistas, volumen reducido durante pausa, mapa y mochila; opción de silenciarla. No incluye música de otros videojuegos.
 
@@ -65,7 +73,7 @@ Actualiza con `git pull origin main` y ejecuta `sh jugar.sh`. Si vienes de una v
 
 ## Rendimiento y límites
 
-GL Compatibility, resolución interna 480×270 con escala a 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Pruebas headless y comprobación visual automatizada mediante OpenGL por software en CI; queda pendiente una partida manual completa y medir rendimiento y mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
+GL Compatibility, resolución interna 640×360 con escala a 960×540, modelos prerenderizados y audio comprimido. El motor no carga modelos 3D durante el juego. Pruebas headless y comprobación visual automatizada mediante OpenGL por software en CI; queda pendiente una partida manual completa y medir rendimiento y mandos con hardware real. Esta versión es un prototipo funcional: queda por mejorar las animaciones, la variedad de enemigos, el equilibrio de combate, la historia y la cantidad de decorados. No hay exportación ejecutable todavía.
 
 La historia es ficción satírica. El código se publica con la licencia GPL-3.0 escogida en este repositorio, sin garantía (LICENSE). Las marcas y mascotas de terceros pertenecen a sus titulares; la licencia de esos elementos debe revisarse antes de una distribución comercial. Los gráficos y la banda sonora son originales de este proyecto.
 
@@ -90,7 +98,7 @@ El bestiario del menú presenta los habitantes y los dos proyectos de cada regi�
 
 ## Expansión 0.5.0 — Aventura de 16 bits
 
-- Resolución interna 480×270 y ampliación a ventana 960×540; cámara con anticipación, seguimiento vertical, marcos de combate y HUD clásico.
+- Resolución interna 640×360 y ampliación a ventana 960×540; cámara con anticipación, seguimiento vertical, marcos de combate y HUD clásico.
 - 12 nuevas capas de profundidad con escenas prerenderizadas, decoración en primer plano, cascadas y 32 poses adicionales de Tux y GNU. Rampas con colisión convexa.
 - Cañones de lanzamiento (Antártida y openSUSE), cuerdas (Arch, Mint y NixOS), vagonetas con salto y obstáculos (Debian, Gentoo y Void), agua con control de profundidad (Fedora y Alpine), persecuciones (Ubuntu y Kali).
 - Dos rutas secretas por región: siete fichas contra reloj, recompensa persistente, música de desafío. Las arenas de los 24 jefes tienen cierre y cámara propios.

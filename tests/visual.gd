@@ -35,7 +35,13 @@ func run():
 	var menu=capture("res://menu-visual.png")
 	check(diversity(menu)>40,"menu framebuffer is not a solid screen")
 	g.new_game()
-	g.set_mode("play")
+	g.cinema.time=2.0
+	g.cinema.shot=2.0
+	g.cinema.pose()
+	await frames()
+	var opening=capture("res://opening-visual.png")
+	check(diversity(opening)>100,"cinematic opening")
+	g.finish_scene()
 	await frames()
 	var level=capture("res://level-visual.png")
 	check(g.hud.visible and is_instance_valid(g.player) and g.camera.is_current(),"play HUD and current camera")

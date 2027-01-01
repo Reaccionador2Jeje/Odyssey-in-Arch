@@ -15,8 +15,8 @@ func run():
 	g.new_game();g.set_mode("play")
 	check(g.depth_art!=null and g.depth_art.get_width()==1536,"foreground atlas")
 	check(preload("res://scripts/art.gd").MOTION!=null and preload("res://scripts/art.gd").MOTION.get_width()==1792,"32 new hero poses")
-	check(g.camera.zoom==Vector2(.5,.5),"half-resolution camera")
-	check(g.sfx_streams.size()==8,"eight sound effects")
+	check(g.camera.zoom==Vector2(2.0/3.0,2.0/3.0),"640x360 camera")
+	check(g.sfx_streams.has_all(["jump","coin","impact","hurt","launch","checkpoint","secret","portal","strike","boss","wind","water","steel","cave"]),"ten effects and four soundscapes")
 	for key in ["bonus","cart","water","chase"]:
 		g.set_music(key);check(g.music.stream!=null and g.music.stream.loop and g.music.stream.get_length()>29,"special music "+key)
 	for i in range(12):

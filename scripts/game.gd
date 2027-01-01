@@ -40,6 +40,15 @@ const Depth=preload("res://scripts/depth_layer.gd")
 var adventure:RefCounted
 var depth_art:Texture2D
 var ramps:Array=[]
+const Stage = preload("res://scripts/stage.gd")
+const Foley = preload("res://scripts/foley.gd")
+const VIEW_SCALE = Vector2(640.0/960.0,360.0/540.0)
+var portrait_pin:Stage
+var introduced:Dictionary={}
+var ambience:=AudioStreamPlayer.new()
+var sounds_on:=true
+var lite:=false
+var hud_clock:=0.0
 var sfx_streams:Dictionary={}
 var sfx_players:Array=[]
 var sfx_index=0
@@ -114,7 +123,24 @@ var cages = [Vector2(310,310),Vector2(1080,230),Vector2(1450,420)]
 var platforms: Array = []
 var play_time = 0.0
 
+func apply_detail():
+	Engine.max_fps=30 if lite else 60
+
+func store_preferences():
+	var prefs=ConfigFile.new()
+	prefs.set_value("video","lite",lite)
+	prefs.set_value("sound","effects",sounds_on)
+	prefs.set_value("sound","music",music_on)
+	if prefs.save("user://preferences.cfg")!=OK:push_warning("No se pudieron guardar las preferencias.")
+
 func _ready():
+	var prefs=ConfigFile.new()
+	prefs.load("user://preferences.cfg")
+	var gpu=RenderingServer.get_video_adapter_name()
+	lite=bool(prefs.get_value("video","lite","Intel" in gpu and ("3000" in gpu or "SNB" in gpu)))
+	sounds_on=bool(prefs.get_value("sound","effects",true))
+	music_on=bool(prefs.get_value("sound","music",true))
+	apply_detail()
 	# The boot overlay is part of the scene, independent of script resources.
 	Art.prepare()
 	SCENERY=Assets.texture("res://assets/sprites/scenery.webp")
@@ -168,7 +194,7 @@ func refresh_music():
 		set_music("menu")
 	else:
 		var near_boss=nearest_boss()
-		if mode in ["play","story"]:
+		if mode in ["play","story","entrance"]:
 			var special=adventure.music() if adventure!=null else ""
 			set_music(("final" if near_boss==boss and region in [11,Regions.REGIONS.size()-1] else "boss") if is_instance_valid(near_boss) else (special if special!="" else "region_%d"%int(Regions.REGIONS[region].get("music",region))))
 	music_target_db=-22.0 if mode in ["pause","inventory","map","dead","party"] else -11.0
@@ -184,14 +210,16 @@ func update_music_fade(delta:float):
 			music_outgoing.stream=null
 
 func setup_sfx():
-	for name in ["jump","coin","impact","hurt","launch","checkpoint","secret","portal"]:
-		var stream=Assets.song("res://assets/audio/sfx/"+name+".ogg")
-		if stream!=null:sfx_streams[name]=stream
+	add_child(ambience)
+	ambience.volume_db=-24
+	sfx_streams["jump"]=Assets.song("res://assets/audio/sfx/jump.ogg")
+	for key in ["wind","cave","water","steel","strike","impact","hurt","launch","checkpoint","coin","secret","boss","portal"]:
+		sfx_streams[key]=Foley.make(key)
 	for i in range(5):
 		var p=AudioStreamPlayer.new();p.volume_db=-9;add_child(p);sfx_players.append(p)
 
 func play_sfx(name:String):
-	if not sfx_streams.has(name) or DisplayServer.get_name()=="headless":return
+	if not sounds_on or not sfx_streams.has(name) or DisplayServer.get_name()=="headless":return
 	var p=sfx_players[sfx_index%sfx_players.size()];sfx_index+=1
 	p.stream=sfx_streams[name];p.play()
 
@@ -274,28 +302,33 @@ func make_label(parent: Node, value: String, font_size: int, color = Color("#f2e
 func build_ui():
 	ui = CanvasLayer.new()
 	ui.layer=10
-	ui.scale=Vector2(.5,.5)
+	ui.scale=VIEW_SCALE
 	add_child(ui)
 	hud = Control.new()
 	ui.add_child(hud)
 	hud.size=Vector2(960,540)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var panel = PanelContainer.new()
-	panel.position = Vector2(14,12)
-	panel.custom_minimum_size = Vector2(302,0)
+	panel.position = Vector2(77,12)
+	panel.custom_minimum_size = Vector2(270,0)
 	panel.add_theme_stylebox_override("panel",panel_style(Color("#251e21"),Color("#c8a574")))
 	hud.add_child(panel)
+	portrait_pin=Stage.new()
+	portrait_pin.kind="portrait"
+	portrait_pin.position=Vector2(44,50)
+	hud.add_child(portrait_pin)
 	var stack = VBoxContainer.new()
 	panel.add_child(stack)
 	info = make_label(stack,"Tux",18)
 	health_bar = ProgressBar.new()
-	health_bar.custom_minimum_size = Vector2(280,14)
+	health_bar.custom_minimum_size = Vector2(254,12)
 	health_bar.show_percentage = false
 	health_bar.add_theme_stylebox_override("background",panel_style(Color("#3b3038"),Color("#3b3038")))
 	health_bar.add_theme_stylebox_override("fill",panel_style(Color("#bf555b"),Color("#bf555b")))
 	stack.add_child(health_bar)
 	goal = make_label(stack,"",14,Color("#e6d6a7"))
 	partner_label=make_label(stack,"",14,Color("#acf0d1"))
+	stack.add_theme_constant_override("separation",1)
 	var right = PanelContainer.new()
 	right.position = Vector2(650,12)
 	right.custom_minimum_size = Vector2(295,0)
@@ -325,8 +358,22 @@ func build_ui():
 	ui.add_child(overlay)
 	overlay.size=Vector2(960,540)
 
+func mix_ambience():
+	var scene_sound="wind"
+	if region in [4,6,17,20]:scene_sound="water"
+	elif region in [2,7,11,19,22]:scene_sound="cave"
+	elif region in [5,9,10,13,15,23]:scene_sound="steel"
+	if not sounds_on or mode not in ["play","story","entrance"]:
+		ambience.stop()
+		return
+	if ambience.stream!=sfx_streams[scene_sound]:
+		ambience.stream=sfx_streams[scene_sound]
+	ambience.pitch_scale=0.88+0.035*(region%8)
+	if not ambience.playing and DisplayServer.get_name()!="headless":ambience.play()
+
 func set_mode(value: String):
 	mode = value
+	mix_ambience()
 	if is_instance_valid(player): player.enabled = value=="play"
 	if is_instance_valid(partner):partner.enabled=value=="play"
 	for enemy in enemies:
@@ -387,6 +434,16 @@ func show_menu():
 	set_mode("menu")
 	var v = menu_box("ODYSSEY IN ARCH","Una odisea por la libertad")
 	v.add_theme_constant_override("separation",5)
+	var vista=Stage.new()
+	vista.world=world_art
+	vista.near_layer=depth_art
+	overlay.add_child(vista)
+	overlay.move_child(vista,0)
+	overlay.get_child(1).color.a=0.11
+	var card=v.get_parent()
+	card.position=Vector2(476,40)
+	card.size=Vector2(455,460)
+	card.add_theme_stylebox_override("panel",panel_style(Color("112332f6"),Color("d4ae73")))
 	focus_button(button(v,"Nueva partida · 1 jugador",func(): selected_coop=false;confirm_new_game()))
 	button(v,"Nueva partida · cooperativo local",func():selected_coop=true;confirm_new_game())
 	button(v,"Continuar",continue_game,Save.read().is_empty())
@@ -394,7 +451,7 @@ func show_menu():
 	button(v,"Reparto y bestiario",show_cast)
 	button(v,"Créditos",show_credits).name="Credits"
 	button(v,"Salir",func(): get_tree().quit())
-	make_label(v,"Versión 0.7.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+	make_label(v,"0.8.0   ·   AtDev   ·   GPL-3.0, sin garantía",14,Color("#9bacae"))
 
 func show_credits():
 	set_mode("controls")
@@ -467,9 +524,22 @@ func show_warning_preview():
 func show_controls():
 	set_mode("controls")
 	var v = menu_box("Controles","Teclado y mando")
+	v.add_theme_constant_override("separation",3)
 	for line in ["Jugador 1: A/D, Espacio, Shift correr, J atacar, K rodar, E","Jugador 2: flechas, M atacar, N rodar, coma correr, L interactuar","H / O: poción    |    I: mochila    |    P: mapa    |    Esc: pausa","Mando: Stick, A salto, X ataque, B esquiva, RB interactuar","Q/Y: cambiar · T: equipo · F/R3: poder · R/LT: apoyo"]:
 		make_label(v,line,16)
-	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_controls())
+	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();store_preferences();show_controls())
+	button(v,"Efectos y ambiente: "+("sí" if sounds_on else "no"),func():
+		sounds_on=not sounds_on
+		store_preferences()
+		if not sounds_on:
+			for audio in sfx_players:audio.stop()
+		mix_ambience()
+		show_controls())
+	button(v,"Detalle: "+("ligero" if lite else "completo"),func():
+		lite=not lite
+		apply_detail()
+		store_preferences()
+		show_controls())
 	button(v,"Antipiratería · Vista previa con sonidos de terror",show_warning_preview)
 	focus_button(button(v,"Volver",show_menu))
 
@@ -576,7 +646,7 @@ func show_pause():
 	button(v,"Equipo y habilidades",func():show_party())
 	button(v,"Mapa de regiones",show_map)
 	if fragments>=Regions.BASE_COUNT and not practice:button(v,"Supervivencia de jefes",start_rush)
-	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_pause())
+	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();store_preferences();show_pause())
 	button(v,"Menú principal",func():save_game();practice=false;show_menu())
 
 func apply_party():
@@ -709,6 +779,8 @@ func load_region(index: int):
 		remove_child(world)
 		world.queue_free()
 	region = clampi(index,0,Regions.REGIONS.size()-1)
+	introduced.clear()
+	mix_ambience()
 	if region>=12 and expansion_world==null:
 		expansion_world=Assets.texture("res://assets/sprites/world_v7.webp")
 		expansion_depth=Assets.texture("res://assets/sprites/depth_v7.webp")
@@ -773,7 +845,7 @@ func load_region(index: int):
 	apply_armor()
 	camera = Camera2D.new()
 	camera.position = Vector2(480,270)
-	camera.zoom=Vector2(.5,.5)
+	camera.zoom=VIEW_SCALE
 	camera.position_smoothing_enabled = false
 	world.add_child(camera)
 	camera.make_current()
@@ -797,6 +869,21 @@ func load_region(index: int):
 
 func use_hero_skill(actor:CharacterBody2D):
 	if mode=="play" and hero_combat!=null:hero_combat.use(actor)
+
+func introduce(e):
+	introduced[e.atlas_index]=true
+	set_mode("entrance")
+	clear_overlay()
+	var splash=Stage.new()
+	splash.kind="boss"
+	splash.actor_id=e.atlas_index
+	splash.tint=e.tint
+	splash.finished.connect(func():
+		clear_overlay()
+		set_mode("play")
+	,CONNECT_ONE_SHOT)
+	overlay.add_child(splash)
+	play_sfx("boss")
 
 func spawn_colossus(x:float,id:int,minor:bool):
 	var e=Colossus.new()
@@ -876,6 +963,8 @@ func attack(origin: Vector2, dir: int, heavy: bool):
 			var combo= is_instance_valid(actor) and actor.position.distance_to(origin)<5 and actor.attack_chain==3
 			var damage=int(Heroes.DATA[hero_id][6])+power*5+(12 if combo else 0)
 			e.hurt(damage)
+			play_sfx("strike")
+			effects.append({"pos":e.position,"life":0.16,"text":"","burst":true,"dir":dir})
 			effects.append({"pos":e.position,"life":0.32,"text":str(damage)+("!" if combo else "")})
 			emit_fx(e.position,Color("#efcb83"),9)
 			shake=maxf(shake,4.0 if combo else 2.0)
@@ -1094,7 +1183,10 @@ func toast(message: String):
 
 func update_hud():
 	if not is_instance_valid(player): return
-	info.text="%s  |  %d/100 PV  |  %d monedas"%[Heroes.title(player.hero),player.hp,coins]
+	if portrait_pin.actor_id!=player.hero:
+		portrait_pin.actor_id=player.hero
+		portrait_pin.queue_redraw()
+	info.text="%s    %d PV    ◆ %d"%[Heroes.title(player.hero),player.hp,coins]
 	health_bar.value=player.hp
 	partner_label.visible=true
 	if coop and is_instance_valid(partner):partner_label.text=Heroes.title(partner.hero)+": %d/100 PV"%partner.hp+(" (caído)" if partner.downed else "")
@@ -1109,6 +1201,7 @@ func update_hud():
 	boss_bar.value=current.hp if is_instance_valid(current) else 0
 	hint.text="P1: A/D, Espacio, J, E  •  P2: flechas, M, L  •  P mapa" if coop else ("Stick mover  •  A saltar  •  X atacar  •  Y cambiar  •  RB interactuar  •  Start equipo" if not Input.get_connected_joypads().is_empty() else "A/D mover  •  Shift correr  •  Espacio saltar  •  J atacar  •  F poder  •  T equipo  •  E interactuar")
 
+	if play_time>12:hint.text=""
 	if adventure!=null and adventure.bonus_id>=0:
 		hint.text="SECRETO  ·  %d / 7  ·  %d s"%[adventure.bonus_picked.size(),ceili(adventure.bonus_time)]
 	elif adventure!=null and adventure.state!="":hint.text=Adventure.NAMES[adventure.kind]+"  ·  Espacio / A: salto o lanzamiento"
@@ -1138,7 +1231,7 @@ func contact_combat(actor: CharacterBody2D):
 
 func emit_fx(pos:Vector2,color:Color,count:int):
 	for i in range(count):
-		if particles.size()>=100:break
+		if particles.size()>=(40 if lite else 88):break
 		particles.append({"p":pos,"v":Vector2(randf_range(-100,100),randf_range(-130,-25)),"life":randf_range(.2,.5),"c":color})
 
 func terrain_contact(actor:CharacterBody2D):
@@ -1161,8 +1254,13 @@ func _process(delta):
 	clock+=delta
 	refresh_music()
 	update_music_fade(delta)
-	if mode=="menu":queue_redraw()
+	if mode=="entrance":return
+	if is_instance_valid(cinema) and cinema.is_visible_in_tree():return
 	if mode=="play":
+		var challenger=nearest_boss()
+		if is_instance_valid(challenger) and challenger.hp>0 and not introduced.has(challenger.atlas_index) and not rush_pending and adventure.state=="":
+			introduce(challenger)
+			return
 		play_time+=delta
 		if Input.is_action_just_pressed("pause_game"): show_pause();return
 		if Input.is_action_just_pressed("team"): party_edit_leader=true;party_selected=party_lead;show_party();return
@@ -1227,7 +1325,10 @@ func _process(delta):
 			if effects[i].life<=0:effects.remove_at(i)
 		notice_time=maxf(0,notice_time-delta)
 		notice.visible=notice_time>0
-		update_hud()
+		hud_clock+=delta
+		if hud_clock>=0.1:
+			hud_clock=0
+			update_hud()
 		queue_redraw()
 	elif mode in ["pause","inventory","map","party"] and (Input.is_action_just_pressed("pause_game") or (mode=="party" and Input.is_action_just_pressed("team"))):
 		set_mode("play")
@@ -1251,14 +1352,24 @@ func _draw():
 	if stage_world!=null:
 		for i in range(-1,8):
 			var x=i*960.0+scroll*.66
+			if x+960<scroll-12 or x>scroll+972:continue
 			draw_texture_rect_region(stage_world,Rect2(x,0,960,480),Rect2(col*512,row*256,512,256))
 	else:
 		for i in range(10):
 			if SCENERY!=null:draw_texture_rect_region(SCENERY,Rect2(i*395.0+scroll*.28,205,480,245),Rect2((region%5)*384,0,384,216))
+	Stage.horizon(self,scroll,clock,accent,region)
 	if stage_depth!=null:
 		for i in range(9):
 			var x=i*560.0+scroll*.40
+			if x+480<scroll-12 or x>scroll+1052:continue
 			draw_texture_rect_region(stage_depth,Rect2(x-80,190,560,280),Rect2(col*384,row*192,384,192),Color(.7,.77,.84,.86))
+	# Regional atmosphere stays behind the interactive plane for clear silhouettes.
+	var light=Color("fff0b4") if region in [3,5,7,17,18] else Color(data.sky)
+	draw_rect(Rect2(scroll-12,-60,984,610),Color(light,0.11))
+	if not lite:
+		for beam in 4:
+			var bx=scroll+fposmod(beam*314+region*37-scroll*0.11+sin(clock*0.37)*9,1320)-110
+			draw_colored_polygon(PackedVector2Array([Vector2(bx,-60),Vector2(bx+46,-60),Vector2(bx-48,450),Vector2(bx-190,450)]),Color(accent,0.06))
 	# Thin animated waterfalls and glints behind the collision plane.
 	if region in [0,4,6,8]:
 		for x in [660.0,1310.0,2730.0]:
@@ -1270,17 +1381,24 @@ func _draw():
 	if stage_props!=null:
 		for r in Campaign.ground(region):
 			for x in range(int(r.position.x)+100,int(r.end.x)-45,230):
+				if x<scroll-90 or x>scroll+1050:continue
 				draw_texture_rect_region(stage_props,Rect2(x-75,r.position.y-135,150,150),Rect2(col*160,row*160,160,160),Color(.82,.86,.94,.84))
 	for r in platforms:
+		if r.end.x<scroll-12 or r.position.x>scroll+975:continue
 		var ledge=r.size.y<=22
+		if ledge:draw_rect(Rect2(r.position+Vector2(5,9),r.size),Color(0,0,0,0.25))
 		draw_rect(r,soil.darkened(.62))
 		if stage_terrain!=null:
-			var xx=r.position.x
-			while xx<r.end.x:
+			var xx=r.position.x+maxi(0,floori((scroll-12-r.position.x)/128.0))*128
+			while xx<minf(r.end.x,scroll+980):
 				var w=minf(128,r.end.x-xx)
 				draw_texture_rect_region(stage_terrain,Rect2(xx,r.position.y-11,w,40 if ledge else 96),Rect2(col*128,row*96,w,96))
 				xx+=w
-		draw_rect(Rect2(r.position,Vector2(r.size.x,3)),accent.lightened(.12))
+		if not lite:Stage.border(self,r,scroll,clock,soil,accent,region)
+		else:draw_rect(Rect2(r.position,Vector2(r.size.x,3)),accent)
+		if not ledge:
+			for tx in range(int(r.position.x)+145,int(r.end.x)-28,420):
+				if tx>=scroll-70 and tx<=scroll+1030:Stage.lantern(self,Vector2(tx,r.position.y),clock)
 		if not ledge:draw_rect(Rect2(r.position+Vector2(0,80),Vector2(r.size.x,80)),soil.darkened(.63))
 	for points in ramps:
 		draw_colored_polygon(points,soil.darkened(.32))
@@ -1297,7 +1415,7 @@ func _draw():
 	draw_polyline(PackedVector2Array([spring_pos+Vector2(-17,7),spring_pos+Vector2(17,3),spring_pos+Vector2(-17,0)]),Color("#cbd6d4"),3)
 	draw_rect(Rect2(spring_pos-Vector2(25,7),Vector2(50,5)),Color("#f0b45b"))
 	# Cheap ambient effects, limited to the visible viewport.
-	for i in range(36):
+	for i in range(14 if lite else 36):
 		var px=fposmod(i*103.7+clock*(11+region%4*3),960)
 		var py=fposmod(i*53.7+clock*(18 if region in [0,8] else -6),470)
 		draw_circle(Vector2(scroll+px,py),1.4 if region in [0,8] else 1.0,Color(accent,.42))
@@ -1338,6 +1456,12 @@ func _draw():
 	draw_rect(Rect2(box-Vector2(16,11),Vector2(32,10)),Color("#ad8653") if not chest_open else Color("#51473c"))
 	draw_rect(Rect2(box-Vector2(4,4),Vector2(8,9)),Color("#e7c778"))
 	for effect in effects:
+		if effect.has("burst"):
+			var k=1.0-effect.life/0.16
+			for ray in 7:
+				var d=Vector2.from_angle(ray*TAU/7+0.4)
+				draw_line(effect.pos+d*(8+k*30),effect.pos+d*(28+k*20),Color(1,0.87,0.57,1-k),4)
+			continue
 		draw_string(ThemeDB.fallback_font,effect.pos-Vector2(10,22+(0.32-effect.life)*50),effect.text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#ffedbd"))
 	draw_rect(Rect2(portal-Vector2(31,57),Vector2(62,106)),soil.darkened(0.5))
 	draw_rect(Rect2(portal-Vector2(23,48),Vector2(46,96)),Color("#70bbaa") if open else Color("#343341"))

@@ -36,6 +36,10 @@ jobs:
           "$GODOT" --headless --path . --script res://tests/heroes.gd 2>&1 | tee heroes.log
           "$GODOT" --headless --path . --script res://tests/music.gd 2>&1 | tee music.log
           "$GODOT" --headless --path . --script res://tests/recruitment.gd 2>&1 | tee recruitment.log
+          for suite in presentation cutscene warning_preview; do
+            timeout 45 "$GODOT" --headless --path . --script "res://tests/$suite.gd" 2>&1 | tee "$suite.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' "$suite.log"; then exit 1; fi
+          done
           "$GODOT" --headless --path . --script res://tests/expansion.gd 2>&1 | tee expansion.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL |ERROR:' clean-tests.log adventure.log heroes.log music.log recruitment.log expansion.log; then exit 1; fi
       - name: Import and run tests
@@ -62,6 +66,7 @@ jobs:
           name: Odyssey-visual-smoke
           path: |
             menu-visual.png
+            opening-visual.png
             level-visual.png
             region-*-visual.png
             boss-visual.png
@@ -81,9 +86,9 @@ jobs:
       - name: Archive source
         if: success()
         run: |
-          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.7.0-source.zip
+          git archive --format=zip --prefix=Odyssey-in-Arch/ HEAD > Odyssey-in-Arch-0.8.0-source.zip
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Odyssey-in-Arch-0.7.0-source
-          path: Odyssey-in-Arch-0.7.0-source.zip
+          name: Odyssey-in-Arch-0.8.0-source
+          path: Odyssey-in-Arch-0.8.0-source.zip

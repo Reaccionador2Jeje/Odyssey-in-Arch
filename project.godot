@@ -2,15 +2,15 @@ config_version=5
 
 [application]
 config/name="Odyssey in Arch"
-config/version="0.7.0"
+config/version="0.8.0"
 run/main_scene="res://scenes/main.tscn"
 config/description="Una odisea por la libertad"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]
-window/size/viewport_width=480
+window/size/viewport_width=640
 window/size/window_width_override=960
-window/size/viewport_height=270
+window/size/viewport_height=360
 window/size/window_height_override=540
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"

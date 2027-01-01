@@ -45,17 +45,18 @@ def secret(name):
         sphere("Tail",(-.70,0,.85),(.44,.21,.25) if name=="archie" else (.23,.21,.23),cream)
     torus("Neckerchief",(0,0,1.43),.38,.08,scarf)
     return feet,arms
-for name in (["luma","pipo"] if os.getenv("NEW_ONLY") else ["nube","archie","hoja","basalto","nix","vivi","luma","pipo"]):
- for frame in range(8):
-    s=scene();s.cycles.samples=6
-    feet,arms=secret(name)
-    phase=math.sin((frame-1)*math.pi/2) if 1<=frame<=4 else 0
-    for i,o in enumerate(feet):
-        d=phase*(1 if i==0 else -1);o.location.x+=d*.26;o.location.z+=max(0,d)*.16+(0.26 if frame==6 else 0)
-    for i,o in enumerate(arms):
-        o.rotation_euler.y=phase*.5*(1 if i==0 else -1)
-        if frame==5:o.rotation_euler.y=-1.35
-        elif frame==6:o.rotation_euler.y=-.9
-        elif frame==7:o.rotation_euler.y=.55
-    s.render.filepath=os.path.join(OUT,f"secret_{name}_{frame:02d}.png")
-    bpy.ops.render.render(write_still=True)
+if __name__ == "__main__":
+    for name in (["luma","pipo"] if os.getenv("NEW_ONLY") else ["nube","archie","hoja","basalto","nix","vivi","luma","pipo"]):
+     for frame in range(8):
+        s=scene();s.cycles.samples=6
+        feet,arms=secret(name)
+        phase=math.sin((frame-1)*math.pi/2) if 1<=frame<=4 else 0
+        for i,o in enumerate(feet):
+            d=phase*(1 if i==0 else -1);o.location.x+=d*.26;o.location.z+=max(0,d)*.16+(0.26 if frame==6 else 0)
+        for i,o in enumerate(arms):
+            o.rotation_euler.y=phase*.5*(1 if i==0 else -1)
+            if frame==5:o.rotation_euler.y=-1.35
+            elif frame==6:o.rotation_euler.y=-.9
+            elif frame==7:o.rotation_euler.y=.55
+        s.render.filepath=os.path.join(OUT,f"secret_{name}_{frame:02d}.png")
+        bpy.ops.render.render(write_still=True)

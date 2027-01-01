@@ -3,7 +3,7 @@ var game:Node2D
 func _ready():
 	z_index=6
 func _process(_delta):
-	queue_redraw()
+	if game.mode=="play":queue_redraw()
 func _draw():
 	if not is_instance_valid(game.camera) or game.depth_art==null:return
 	var scroll=maxf(0,game.camera.position.x-480)

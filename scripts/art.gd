@@ -1,6 +1,7 @@
 extends RefCounted
 # Original Blender sprites rendered offline. The game uses only textured quads.
 const Assets=preload("res://scripts/assets.gd")
+static var STRIDE:Texture2D
 static var HEROES:Texture2D
 static var ENEMIES:Texture2D
 static var MOTION:Texture2D
@@ -8,6 +9,7 @@ static var ALLIES:Texture2D
 static var SECRETS:Texture2D
 static var LOCALS:Texture2D
 static func prepare():
+	if STRIDE==null:STRIDE=Assets.texture("res://assets/sprites/stride.webp")
 	if HEROES==null:HEROES=Assets.texture("res://assets/sprites/heroes.png")
 	if ENEMIES==null:ENEMIES=Assets.texture("res://assets/sprites/enemies.png")
 	if MOTION==null:MOTION=Assets.texture("res://assets/sprites/motion_v5.webp")
@@ -27,7 +29,9 @@ static func hero(n:Node2D,id:int,facing:int,moving:bool,air:bool,attacking:bool,
 	elif swimming:angle=facing*.35
 	elif riding:angle=sin(t*.008)*.065
 	n.draw_set_transform(Vector2.ZERO,angle,Vector2(facing*scale*shape.x,scale*shape.y))
-	if id>=14 and LOCALS!=null:
+	if moving and not (air or attacking or swimming or riding or injured or rolling) and STRIDE!=null and id>=0 and id<16:
+		n.draw_texture_rect_region(STRIDE,Rect2(-42,-49,84,84),Rect2((int(t/48)%12)*80,id*80,80,80))
+	elif id>=14 and LOCALS!=null:
 		var pose=7 if injured else (5 if attacking else (6 if air or swimming or riding else (1+int(t/95)%4 if moving else 0)))
 		n.draw_texture_rect_region(LOCALS,Rect2(-42,-49,84,84),Rect2(pose*CELL,(id-14)*CELL,CELL,CELL))
 	elif id>=8 and id<14 and SECRETS!=null:
