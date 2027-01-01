@@ -476,33 +476,51 @@ func show_controls():
 func show_story():
 	set_mode("story")
 	stage_page=0
-	var data=Regions.REGIONS[region]
-	intro_pages.assign(str(data.intro).split("\n"))
+	intro_pages.assign([Cutscene.OPENINGS[region]])
+	var names = Cast.ALLIES[region].map(func(person):return person.get_slice(",",0))
+	intro_pages.append("%s, %s y %s quedan atrapados." % names)
+	intro_pages.append("Dos guardianes bloquean el paso: %s y %s." % [Cast.boss(region,true)[0],Cast.boss(region)[0]])
 	if not practice:
 		for i in range(2,Heroes.DATA.size()):
 			if fragments==Heroes.DATA[i][3] and fragments>legacy_fragments:
-				intro_pages.push_front("¡"+Heroes.title(i)+" se une como compañero! "+Heroes.DATA[i][2]+(" El jugador 2 lo controla." if coop else " Pulsa Q/Y para controlarlo; T o Pausa > Equipo para elegir a cualquiera.").replace("  "," "))
-	intro_pages.append(Cast.ALLIES[region][0]+": ¡"+Cast.boss(region,true)[0]+" y "+Cast.boss(region)[0]+" custodian los portales!")
-	if region==0:
-		intro_pages.push_front("Antártida, al amanecer. Una grieta violeta arrastra a los habitantes del pueblo.")
-		intro_pages.append("Tux: No dejaremos a nadie atrás. ¡Comienza nuestra odisea!")
-	story_page()
+				intro_pages.append("%s se une al equipo. %s" % [Heroes.title(i),Heroes.DATA[i][2]])
+	start_scene(region,false)
 
-func story_page():
-	var data=Regions.REGIONS[region]
-	var v=menu_box(data.name,data.subtitle)
-	var portraits=PortraitStrip.new();portraits.ids.assign([party_lead,party_companion]);v.add_child(portraits)
-	var l=make_label(v,intro_pages[stage_page],21)
-	l.custom_minimum_size.y=85
-	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	make_label(v,"%d / %d    •    Rescata a tres habitantes y vence a ambos jefes."%[stage_page+1,intro_pages.size()],15)
-	focus_button(button(v,"Siguiente" if stage_page+1<intro_pages.size() else "Comenzar",advance_story))
-	button(v,"Saltar diálogo",func():set_mode("play"))
+const Cutscene = preload("res://scripts/cutscene.gd")
+var cinema: Cutscene
+
+func start_scene(area:int, closing:bool):
+	clear_overlay()
+	cinema = Cutscene.new()
+	overlay.add_child(cinema)
+	cinema.setup(area,expansion_world if area>=12 else world_art,
+		expansion_depth if area>=12 else depth_art,party_lead,party_companion,closing)
+	cinema.next.connect(advance_story)
+	cinema.skip.connect(finish_scene)
+	cinema.show_line(intro_pages[0],true)
 
 func advance_story():
 	stage_page+=1
-	if stage_page>=intro_pages.size():set_mode("play")
-	else:story_page()
+	if stage_page>=intro_pages.size():
+		finish_scene()
+	else:
+		cinema.show_line(intro_pages[stage_page],false)
+
+func finish_scene():
+	var closing = cinema.outro
+	clear_overlay()
+	cinema = null
+	if not closing:set_mode("play")
+	elif completed:show_ending()
+	else:show_map(true)
+
+func victory_scene(area:int):
+	set_mode("ending" if completed else "map")
+	stage_page = 0
+	intro_pages.assign(["El último portal se cierra." if completed else "El camino a %s queda abierto." % Regions.REGIONS[region].name])
+	if completed:
+		intro_pages.append("Los veinticuatro pueblos vuelven a encender sus luces." if area==Regions.REGIONS.size()-1 else "Kali descubre una segunda red de portales bajo las torres de Manjaro.")
+	start_scene(area,true)
 
 func map_frontier()->int:
 	if practice:
@@ -916,13 +934,12 @@ func interact(actor=null):
 			apply_party()
 			completed=true
 			save_game()
-			show_ending()
+			victory_scene(region)
 		else:
-			var message = Regions.REGIONS[region].end
+			var previous_area = region
 			load_region(region+1)
 			save_game()
-			show_map(true)
-			toast(message)
+			victory_scene(previous_area)
 	else:
 		if adventure.secret_interact(actor):return
 		if adventure.activate(actor):return
@@ -932,8 +949,6 @@ func show_ending():
 	set_mode("ending")
 	var full=region>=Regions.REGIONS.size()-1 and fragments>=Regions.REGIONS.size()
 	var v=menu_box("¡Final verdadero!" if full else "¡Los pueblos son libres!","La red de portales se ha cerrado" if full else "Capítulo I terminado · el mundo continúa")
-	var l=make_label(v,"Kali y sus amigos han liberado los veinticuatro pueblos del archipiélago." if full else "Kali: Aún queda una segunda red de portales. ¿Exploramos juntos?",16)
-	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	make_label(v,"Rescatados: %d · Fragmentos: %d/%d · NG+ %d"%[rescued_total,fragments,Regions.REGIONS.size(),ng_level],16)
 	if not full and fragments>=Regions.BASE_COUNT:
 		focus_button(button(v,"Continuar capítulo II · 12 regiones",start_postgame))
