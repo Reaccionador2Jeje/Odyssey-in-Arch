@@ -131,16 +131,54 @@ def model(name):
             sphere("Tail feather",(-.69,d*.13,1.05),(.49,.12,.15),red,(0,.55,0))
             feet.append(sphere("Foot",(.18,d*.22,.16),(.31,.19,.15),black))
             arms.append(sphere("Wing",(-.07,d*.47,1.12),(.27,.14,.48),black))
-    elif name=="puffy":
-        sphere("Rounded fish",(0,0,1.28),(.84,.70,.79),gold);sphere("Belly",(.28,0,.95),(.66,.56,.47),cream)
-        for d in [-1,1]:
-            eye(.52,d*.30,1.7);arms.append(sphere("Fin",(-.1,d*.73,1.12),(.35,.18,.22),rust))
-            feet.append(sphere("Fin foot",(.22,d*.30,.29),(.28,.19,.13),rust))
-        sphere("Mouth",(.77,0,1.26),(.12,.22,.12),black)
-        for i in range(14):
-            t=i*math.tau/14
-            tube("Spine",[(math.cos(t)*.62,.0,1.28+math.sin(t)*.63),(math.cos(t)*.90,.0,1.28+math.sin(t)*.94)],.055,cream)
-        sphere("Tail",(-.84,0,1.15),(.32,.16,.26),rust)
+    elif name in ("erizo","brisa","nube","hoja","basalto"):
+        # Original silhouettes. Each mesh is built here without external textures.
+        coat={"erizo":rust,"brisa":green,"nube":ivory,"hoja":green,"basalto":purple}[name]
+        sphere("Torso",(0,0,1.04),(.54,.45,.68),coat)
+        sphere("Bib",(.32,0,1.02),(.29,.33,.46),blue if name=="nube" else cream)
+        sphere("Head",(.1,0,1.88),(.59,.51,.53),coat)
+        for d in (-1,1):
+            eye(.52,d*.26,1.99)
+            feet.append(sphere("Paw",(.18,d*.24,.18),(.29,.21,.16),black))
+            arms.append(sphere("Forelimb",(.02,d*.48,1.04),(.18,.14,.41),coat))
+        if name=="erizo":
+            sphere("Mask",(.52,0,1.69),(.35,.32,.2),cream)
+            sphere("Nose",(.86,0,1.73),(.12,)*3,black)
+            for j in range(7):
+                a=j*.41
+                for d in (-1,1):
+                    sphere("Quill",(-.57*math.sin(a),d*.25,1.48+.85*math.cos(a)),(.17,.18,.45),gold if j%2 else rust,(0,-a,0))
+        elif name=="brisa":
+            for d in (-1,1):
+                for z,tilt in [(1.65,-.7),(.94,-2.15)]:
+                    sphere("Moth wing",(-.54,d*.56,z),(.37,.16,.68),blue,(0,tilt,0))
+                    sphere("Wing spot",(-.67,d*.7,z),(.17,.05,.17),gold)
+                tube("Feeler",[(0,d*.21,2.24),(.07,d*.4,2.63),(.27,d*.46,2.69)],.045,black)
+                sphere("Tip",(.27,d*.46,2.69),(.1,)*3,gold)
+            torus("Ruff",(0,0,1.48),.41,.12,cream)
+        elif name=="nube":
+            for d in (-1,1):
+                sphere("Muzzle",(.62,d*.12,1.72),(.23,.17,.15),cream)
+                for j in range(2):
+                    tube("Whisker",[(.72,d*.21,1.72),(.77,d*.62,1.64+j*.14)],.018,black)
+                sphere("Flipper",(-.65,d*.16,.55),(.43,.15,.13),blue,(0,.55,0))
+            sphere("Nose",(.81,0,1.8),(.11,.14,.08),black)
+            torus("Blue collar",(0,0,1.47),.39,.09,blue)
+        elif name=="hoja":
+            for d in (-1,1):
+                sphere("Leaf",(-.38,d*.36,1.5),(.32,.16,1.07),green,(0,-.56,0))
+                tube("Vein",[(-.92,d*.51,2.35),(-.45,d*.52,1.56),(-.12,d*.48,.81)],.035,gold)
+                sphere("Cheek",(.43,d*.38,1.73),(.13,.1,.09),rust)
+            sphere("Bud",(.05,0,2.49),(.2,.17,.27),gold)
+        else:
+            sphere("Jaw",(.59,0,1.69),(.39,.31,.2),black)
+            for d in (-1,1):
+                for j in range(3):
+                    sphere("Stone wing",(-.57,d*(.45+.14*j),1.25+.24*j),(.59,.1,.15),black,(0,.4,0))
+                sphere("Ember",(.81,d*.15,1.85),(.07,)*3,gold)
+            for j in range(4):
+                sphere("Crest",(.11-j*.21,0,2.36-j*.09),(.14,.13,.29),rust,(0,-.48,0))
+            tube("Tail",[(-.28,0,.88),(-.8,0,.54),(-1.12,0,.8)],.14,purple)
     elif name=="ferris":
         sphere("Crab carapace",(0,0,1.05),(.79,.60,.57),rust);sphere("Belly",(.25,0,.89),(.57,.44,.22),cream)
         for d in [-1,1]:
@@ -158,16 +196,6 @@ def model(name):
             arms.append(sphere("Arm",(-.03,d*.51,1.03),(.15,.12,.39),blue))
         sphere("Muzzle",(.61,0,1.78),(.28,.22,.21),cream);sphere("Nose",(.78,0,1.86),(.13,.17,.1),black)
         for d in [-1,1]:sphere("Tooth",(.79,d*.08,1.66),(.10,.07,.12),ivory)
-    elif name=="konqi":
-        sphere("Dragon body",(0,0,1.08),(.55,.42,.76),green);sphere("Belly",(.3,0,1.05),(.35,.30,.51),cream)
-        sphere("Head",(.11,0,1.95),(.55,.40,.47),green);sphere("Snout",(.61,0,1.82),(.32,.24,.18),green)
-        for d in [-1,1]:
-            eye(.45,d*.26,2.05)
-            tube("Horn",[(-.1,d*.24,2.25),(-.28,d*.33,2.51),(-.4,d*.35,2.60)],.08,gold)
-            feet.append(sphere("Foot",(.2,d*.22,.18),(.31,.21,.15),green))
-            arms.append(sphere("Arm",(.01,d*.44,1.1),(.17,.15,.37),green))
-            mesh=bpy.data.meshes.new("Wing");mesh.from_pydata([(-.2,d*.25,1.45),(-.85,d*.9,2.08),(-.8,d*.8,.95),(-.22,d*.35,1.0)],[],[(0,1,2,3)]);o=bpy.data.objects.new("Wing",mesh);bpy.context.collection.objects.link(o);o.data.materials.append(cream);m=o.modifiers.new("Thickness","SOLIDIFY");m.thickness=.06
-        tube("Tail",[(-.3,0,.9),(-.75,0,.6),(-1.08,0,.72)],.12,green)
     elif name=="mora":
         # Mountain weevil with a brass climbing hook on a spool.
         sphere("Shell",(-.24,0,1.03),(.66,.59,.78),purple)
@@ -185,23 +213,24 @@ def model(name):
     else:
         raise ValueError(name)
     return feet,arms
-for name in ["chispa","puffy","ferris","gopher","konqi","mora"]:
- for frame in range(8):
-    s=scene();s.cycles.samples=10
-    feet,arms=model(name)
-    phase=math.sin((frame-1)*math.pi/2) if 1<=frame<=4 else 0
-    for i,o in enumerate(feet):
-        d=phase*(1 if i==0 else -1);o.location.x+=d*.25;o.location.z+=max(0,d)*.16
-        if frame==6:o.location.z+=.25
-    for i,o in enumerate(arms):
-        o.rotation_euler.y=phase*.5*(1 if i==0 else -1)
-        if frame==5:o.rotation_euler.y=-1.35
-        elif frame==6:o.rotation_euler.y=-.9
-        elif frame==7:o.rotation_euler.y=.55
-    bpy.context.view_layer.update()
-    tilt=.12 if frame in [1,2,3,4,5] else (-.2 if frame==7 else 0)
-    pivot=Matrix.Translation((0,0,1.0)) @ Matrix.Rotation(tilt,4,"Y") @ Matrix.Translation((0,0,-1.0))
-    for o in list(s.objects):
-        if o.type in ["MESH","CURVE"]:o.matrix_world=pivot @ o.matrix_world
-    s.render.filepath=os.path.join(OUT,f"ally_{name}_{frame:02d}.png")
-    bpy.ops.render.render(write_still=True)
+if __name__ == "__main__":
+    for name in ["chispa","erizo","ferris","gopher","brisa","mora"]:
+        for frame in range(8):
+            s=scene();s.cycles.samples=10
+            feet,arms=model(name)
+            phase=math.sin((frame-1)*math.pi/2) if 1<=frame<=4 else 0
+            for i,o in enumerate(feet):
+                d=phase*(1 if i==0 else -1);o.location.x+=d*.25;o.location.z+=max(0,d)*.16
+                if frame==6:o.location.z+=.25
+            for i,o in enumerate(arms):
+                o.rotation_euler.y=phase*.5*(1 if i==0 else -1)
+                if frame==5:o.rotation_euler.y=-1.35
+                elif frame==6:o.rotation_euler.y=-.9
+                elif frame==7:o.rotation_euler.y=.55
+            bpy.context.view_layer.update()
+            tilt=.12 if frame in [1,2,3,4,5] else (-.2 if frame==7 else 0)
+            pivot=Matrix.Translation((0,0,1.0)) @ Matrix.Rotation(tilt,4,"Y") @ Matrix.Translation((0,0,-1.0))
+            for o in list(s.objects):
+                if o.type in ["MESH","CURVE"]:o.matrix_world=pivot @ o.matrix_world
+            s.render.filepath=os.path.join(OUT,f"ally_{name}_{frame:02d}.png")
+            bpy.ops.render.render(write_still=True)

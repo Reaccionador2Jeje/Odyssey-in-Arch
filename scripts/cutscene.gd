@@ -12,7 +12,7 @@ const OPENINGS = [
 	"Una ráfaga borra el sendero de la cumbre.",
 	"La estación pierde energía. Solo el portal sigue encendido.",
 	"Cada archivo muestra una versión distinta del mismo pueblo.",
-	"En lo alto de la fortaleza, Kali intenta cerrar la grieta desde dentro.",
+	"En lo alto de la fortaleza, Basalto intenta cerrar la grieta desde dentro.",
 	"Al otro lado de la montaña, las torres vuelven a encenderse una a una.",
 	"El telescopio apunta al suelo. Una segunda constelación late bajo la ciudad.",
 	"En los cristales se refleja una calle donde aún camina la gente.",

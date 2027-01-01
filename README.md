@@ -1,6 +1,6 @@
 # Odyssey in Arch
 
-**0.7.0 — La segunda red.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Kali, el dragón de los portales.
+**0.7.0 — La segunda red.** Un RPG de acción y plataformas 2D de AtDev. Tux y GNU recorren las regiones del universo Linux en busca de sus habitantes y de Basalto, el dragón de los portales.
 
 ## Cómo jugar
 
@@ -84,7 +84,7 @@ La historia es ficción satírica. El código se publica con la licencia GPL-3.0
 | Alpine | Apple iOS | Google Play |
 | Void | Grok | Claude |
 | NixOS | Sora | Runway |
-| Kali | Kali, dragón de los portales | Google Chrome |
+| Kali | Basalto, dragón de los portales | Google Chrome |
 
 El bestiario del menú presenta los habitantes y los dos proyectos de cada región. Los proyectos son nombres de referencia para la sátira del universo ficticio; no todos tienen las mismas licencias, modelos de negocio ni características reales. Un guardado v2 con un jefe ya derrotado conserva el progreso de esa región. Para enfrentar todas las nuevas batallas, empieza una partida nueva. No se usan logotipos oficiales. La banda sonora 0.6.1 reemplaza los temas de prototipo por composiciones independientes.
 
@@ -110,10 +110,10 @@ Se desbloquean por fragmentos al derrotar a los dos jefes de una región y compl
 | Tux | 0 | Proyectil de hielo; ralentiza a los enemigos |
 | GNU | 0 | Embestida rúnica, onda de magia y cajas rompibles |
 | Chispa (AtDev) | 1 | Bola de fuego y destello horizontal con comprobación de colisión |
-| Puffy (OpenBSD) | 3 | Escudo temporal que mitiga el daño |
+| Púa (AtDev) | 3 | Escudo temporal que mitiga el daño |
 | Ferris (Rust) | 4 | Armadura pasiva y ataque de pinzas de área |
 | Gopher (Go) | 6 | Ráfaga triple, velocidad y ataques rápidos |
-| Konqi (KDE) | 8 | Vuelo breve y proyectil arcano |
+| Brisa (AtDev) | 8 | Vuelo breve y proyectil arcano |
 | Mora (AtDev) | 10 | Gancho hacia plataformas elevadas y proyectil alternativo |
 
 F / pulsar stick derecho: habilidad del líder. R / gatillo izquierdo: habilidad de apoyo del compañero en solitario, con enfriamiento independiente. Jugador 2: punto / stick derecho del segundo mando. Los desbloqueos se derivan del progreso guardado, sin compras ni microtransacciones. Las partidas antiguas se migran sin perder sus monedas, fragmentos ni héroes.
@@ -152,7 +152,7 @@ El guardado v6 conserva el progreso de las partidas anteriores. En los guardados
 
 ## 0.7.0 — La segunda red
 
-Al derrotar a Kali, abre el final de la partida y selecciona **Continuar capítulo II**. No es necesario reiniciar: los guardados v6 de la campaña completa se reconocen. La derrota de Kali permanece como el final del primer capítulo. Guix es el final verdadero de la segunda campaña.
+Al derrotar a Basalto, abre el final de la partida y selecciona **Continuar capítulo II**. No es necesario reiniciar: los guardados v6 de la campaña completa se reconocen. La derrota de Basalto permanece como el final del primer capítulo. Guix es el final verdadero de la segunda campaña.
 
 | Región nueva | Nivel | Dos jefes ficticios identificados por proyecto |
 |---|---|---|
@@ -175,7 +175,7 @@ En total hay 24 niveles principales, 48 jefes y 48 rutas de bonus interiores (do
 - **Corrientes de viento:** cruza las columnas y aprovecha el impulso vertical.
 - **Puentes de sellos:** recoge tres marcas en las plataformas antes de 30 segundos; el puente físico se guarda.
 - **Héroes secretos:** aparecen en la segunda página del equipo. Sus nombres y retratos se ocultan hasta conseguirlos. Se reclutan con 14, 16, 18, 20, 22 y 24 fragmentos. Cada uno tiene un poder diferente.
-- **Supervivencia:** disponible después de Kali; 12 jefes consecutivos tras el capítulo I y 24 tras el II. Conserva salud y pociones entre peleas, recupera 12 PV tras cada jefe, no permite comprar pociones durante el reto y guarda el mejor récord sin sobrescribir el progreso normal.
+- **Supervivencia:** disponible después de Basalto; 12 jefes consecutivos tras el capítulo I y 24 tras el II. Conserva salud y pociones entre peleas, recupera 12 PV tras cada jefe, no permite comprar pociones durante el reto y guarda el mejor récord sin sobrescribir el progreso normal.
 - **Nueva partida+:** disponible desde el final de cada capítulo, reinicia los niveles y las mejoras consumibles pero conserva los héroes y el récord de supervivencia. Los enemigos y jefes ganan 30% de PV por ciclo.
 - **Mapa de dos capítulos:** no permite entrar a niveles futuros mediante práctica. Los niveles anteriores siguen disponibles sin afectar progreso.
 - **Guardado v7:** compatible con versiones 1 a 6.
@@ -199,5 +199,21 @@ montage assets/sprites/frames/secret_{luma,pipo}_??.png -tile 8x2 -geometry +0+0
 - [Gopher](https://go.dev/blog/gopher), de Renée French, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptación a modelo 3D y poses para el juego.
 - [Ferris](https://rustacean.net/), de Karen Rustad Tölva, CC0. Interpretación tridimensional.
 - Tux original de Larry Ewing, creado con GIMP. El juego utiliza geometría propia.
-- Pendiente documentar la referencia exacta de GNU, Puffy, Konqi, Geeko y Larry de Gentoo. Geeko y Kali reutilizan la geometría del modelo local de Konqi. Revisar aparte marcas y emblemas.
-- Penny, Archie, Nix y Vivi tienen modelos locales. No se ha verificado la procedencia de cada diseño conceptual. Las referencias a proyectos no implican patrocinio.
+- [Tux](https://commons.wikimedia.org/wiki/File:Tux.png) permite uso y modificación con reconocimiento a Larry Ewing (lewing@isc.tamu.edu) y GIMP.
+- GNU es un ñu modelado en Blender con bufanda y cuerpo completo. No se encontró una importación del [dibujo de Aurelio Heckert](https://commons.wikimedia.org/wiki/File:Heckert_GNU_white.svg), ofrecido con varias licencias libres. La licencia del dibujo no acredita por sí sola el origen del modelo.
+- Archie, Nix y Vivi se generan con geometría local en render_secrets.py. No se identificó una ilustración externa incorporada. Esto no demuestra exclusividad sobre nombres ni marcas.
+
+### Sustituciones y procedencia
+
+Las nuevas mascotas y sus poses se ofrecen bajo GPL-3.0. Los créditos de terceros siguen aplicándose a sus respectivos diseños. La revisión abarca el reparto actual, sin certificar todas las marcas del juego ni versiones anteriores.
+
+| Personaje anterior | Diseño actual | Fragmentos | Criterio |
+|---|---|---:|---|
+| Puffy | Púa, erizo | 3 | No se pudo confirmar un permiso general de adaptación en la [galería de OpenBSD](https://www.openbsd.org/artwork.html). |
+| Konqi | Brisa, polilla | 8 | Hay [arte libre con atribución y compartir igual](https://commons.wikimedia.org/wiki/File:KDE_Mascot_Konqi_by_Tyson_Tan.png). No constaba la versión de referencia del modelo. |
+| Penny | Nube, foca | 14 | Cambio preventivo para distinguirla del personaje de SuperTux. El modelo anterior reutilizaba el pingüino local. |
+| Geeko | Hoja, insecto hoja | 18 | Se evita reproducir la [identidad gráfica de openSUSE](https://en.opensuse.org/OpenSUSE_Trademark_Guidelines). |
+| Kali | Basalto, dragón de roca | 20 | Modelo jugable independiente. Se conserva el jefe mecánico original y el nombre de la región. Véase la [política de marcas](https://www.kali.org/docs/policy/trademark/). |
+| Larry | Pepa, alpaca hilandera | Rescate | No se verificó una licencia del diseño. El cambio afecta al reparto de Gentoo. |
+
+Todas las sustituciones son decisiones preventivas. No implican una prohibición general de usar los personajes anteriores. Los identificadores numéricos de guardado permanecen iguales.

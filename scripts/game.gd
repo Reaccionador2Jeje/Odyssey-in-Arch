@@ -403,14 +403,14 @@ func show_credits():
 	make_label(v,"Desarrollo, arte y música  ·  AtDev",19,Color("#f4dfac"))
 	make_label(v,"Godot Engine  ·  Blender  ·  GIMP",16)
 	make_label(v,"Mascotas originales  ·  GPL-3.0",19,Color("#f4dfac"))
-	make_label(v,"Chispa, Mora, Luma y Pipo",17)
+	make_label(v,"Chispa, Mora, Luma, Pipo, Púa, Brisa, Nube, Hoja y Basalto",17)
 	make_label(v,"Mascotas de la comunidad",19,Color("#f4dfac"))
 	for line in [
-		"Tux original  ·  Larry Ewing, con GIMP",
+		"Tux  ·  Larry Ewing (lewing@isc.tamu.edu) y GIMP",
 		"Ferris  ·  Karen Rustad Tölva  ·  CC0",
 		"Gopher  ·  Renée French  ·  Adaptación 3D y animación",
 		"go.dev/blog/gopher  ·  creativecommons.org/licenses/by/4.0/",
-		"GNU, Puffy, Konqi y Geeko  ·  Proyectos GNU, OpenBSD, KDE y openSUSE"
+		"GNU  ·  Proyecto GNU  ·  Modelo 3D propio"
 	]:
 		var label=make_label(v,line,15)
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -519,7 +519,7 @@ func victory_scene(area:int):
 	stage_page = 0
 	intro_pages.assign(["El último portal se cierra." if completed else "El camino a %s queda abierto." % Regions.REGIONS[region].name])
 	if completed:
-		intro_pages.append("Los veinticuatro pueblos vuelven a encender sus luces." if area==Regions.REGIONS.size()-1 else "Kali descubre una segunda red de portales bajo las torres de Manjaro.")
+		intro_pages.append("Los veinticuatro pueblos vuelven a encender sus luces." if area==Regions.REGIONS.size()-1 else "Basalto descubre una segunda red de portales bajo las torres de Manjaro.")
 	start_scene(area,true)
 
 func map_frontier()->int:

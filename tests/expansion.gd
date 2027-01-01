@@ -30,7 +30,7 @@ func run():
 	check(Heroes.DATA.size()==16 and Art.SECRETS!=null and Art.SECRETS.get_height()==672 and Art.LOCALS.get_size()==Vector2(896,224),"8 new animated heroes")
 	Save.write({"version":6,"region":11,"fragments":12,"rescued_total":36,"rescued":[0,1,2],"dead":[8,9],"completed":true,"party_lead":0,"party_companion":7,"hero":0,"hp":85})
 	g.continue_game()
-	check(g.completed and g.mode=="ending" and g.fragments==12,"existing Kali victory migrates")
+	check(g.completed and g.mode=="ending" and g.fragments==12,"existing Basalto victory migrates")
 	check(g.map_frontier()==11,"chapter 2 cannot be entered from practice map before activation")
 	g.start_postgame()
 	check(g.region==12 and g.fragments==12 and not g.completed and g.player.ally_hero==7,"continue directly into chapter 2")

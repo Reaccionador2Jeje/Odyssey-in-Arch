@@ -32,6 +32,10 @@ func run():
 	g.new_game();g.set_mode("play")
 	check(Art.ALLIES!=null and Art.ALLIES.get_width()==896 and Art.ALLIES.get_height()==672,"48 new mascot frames")
 	check(Heroes.unlocked(0)==[0,1],"Tux and GNU initial roster")
+	for entry in [[3,"Púa",3],[6,"Brisa",8],[8,"Nube",14],[10,"Hoja",18],[11,"Basalto",20]]:
+		var slot=int(entry[0])
+		var milestone=int(entry[2])
+		check(Heroes.title(slot)==entry[1] and not Heroes.valid(slot,milestone-1) and Heroes.valid(slot,milestone),"same slot and threshold for "+entry[1])
 	for id in range(2,8):
 		var threshold=int(Heroes.DATA[id][3])
 		check(not Heroes.valid(id,threshold-1) and Heroes.valid(id,threshold),"unlock milestone "+Heroes.title(id))
@@ -66,9 +70,9 @@ func run():
 	check(c.use(g.player) and g.player.position.x>x+40,"Chispa teleports forward")
 	check(c.projectiles.size()>0,"Chispa fire projectile")
 	g.set_party_member(3,true);g.player.special_cd=0;g.player.invulnerable=0;g.player.hp=100
-	check(c.use(g.player) and g.player.shield_time>0,"Puffy shield")
+	check(c.use(g.player) and g.player.shield_time>0,"Púa shield")
 	g.player.hurt(20,0)
-	check(g.player.hp==95,"Puffy mitigates damage")
+	check(g.player.hp==95,"Púa mitigates damage")
 	g.player.shield_time=0;g.set_party_member(4,true);g.player.invulnerable=0;g.player.hp=100
 	g.player.hurt(20,0)
 	check(g.player.hp==84,"Ferris passive armor")
@@ -79,7 +83,7 @@ func run():
 	g.set_party_member(5,true);g.player.special_cd=0;c.projectiles.clear()
 	check(c.use(g.player) and c.projectiles.size()==3 and g.player.speed_boost>0,"Gopher triple attack and speed")
 	g.set_party_member(6,true);g.player.special_cd=0
-	check(c.use(g.player) and g.player.flight_time>0 and g.player.velocity.y<0,"Konqi flight and magic")
+	check(c.use(g.player) and g.player.flight_time>0 and g.player.velocity.y<0,"Brisa flight and magic")
 	g.set_party_member(7,true);g.player.special_cd=0
 	var ledge=g.platforms[6]
 	for r in g.platforms:

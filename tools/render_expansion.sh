@@ -21,5 +21,5 @@ for prefix in world tile prop depth; do
   while [ "$i" -lt 24 ]; do set -- "$@" "assets/sprites/frames/${prefix}_${i}.png"; i=$((i+1)); done
   pack "${prefix}_v7" 4x3 "$@"
 done
-pack secrets_v7 8x6 assets/sprites/frames/secret_penny_??.png assets/sprites/frames/secret_archie_??.png assets/sprites/frames/secret_geeko_??.png assets/sprites/frames/secret_kali_??.png assets/sprites/frames/secret_nix_??.png assets/sprites/frames/secret_vivi_??.png
+pack secrets_v7 8x6 assets/sprites/frames/secret_nube_??.png assets/sprites/frames/secret_archie_??.png assets/sprites/frames/secret_hoja_??.png assets/sprites/frames/secret_basalto_??.png assets/sprites/frames/secret_nix_??.png assets/sprites/frames/secret_vivi_??.png
 pack locals 8x2 assets/sprites/frames/secret_luma_??.png assets/sprites/frames/secret_pipo_??.png

@@ -1,25 +1,13 @@
 """Offline original playable secret mascots, 8 poses per hero."""
 from pathlib import Path
 import os
-exec(Path(__file__).with_name("render_allies.py").read_text().split('for name in ["chispa"')[0])
-def recolor(name, color):
-    m=bpy.data.materials.get(name)
-    if m:
-        m.diffuse_color=(*color,1)
-        m.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value=(*color,1)
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from render_allies import bpy, math, OUT, model, scene, mat, sphere, torus, tube
+
 def secret(name):
-    if name=="penny":
-        ft,ar,_=penguin();recolor("Woven scarf",(.20,.61,.85));recolor("Blue-black feathers",(.10,.15,.25));return ft,ar
-    if name in ("geeko","kali"):
-        ft,ar=model("konqi")
-        recolor("Green",(.52,.21,.70) if name=="kali" else (.30,.70,.22))
-        recolor("Cream",(.95,.59,.29) if name=="kali" else (.86,.88,.35))
-        if name=="geeko":
-            # Curled tail and bulging eyes distinguish the chameleon.
-            green=bpy.data.materials.get("Green")
-            torus("Curled tail",(-.92,0,.86),.26,.095,green,(math.pi/2,0,0))
-            for d in [-1,1]:sphere("Eye crest",(.19,d*.35,2.15),(.23,.18,.24),green)
-        return ft,ar
+    if name in ("nube","hoja","basalto"):
+        return model(name)
     bodycolor={"luma":(.09,.47,.51),"pipo":(.59,.25,.09),"archie":(.77,.29,.095),"nix":(.36,.47,.73),"vivi":(.49,.34,.66)}[name]
     fur=mat("Fur",bodycolor);cream=mat("Chest",(.93,.83,.65));dark=mat("Nose",(.025,.024,.04));eye=mat("Eyes",(.98,.91,.72));scarf=mat("Scarf",(.15,.65,.55))
     sphere("Body",(0,0,1.0),(.52,.40,.67),fur);sphere("Chest",(.28,0,.98),(.32,.29,.5),cream)
@@ -57,7 +45,7 @@ def secret(name):
         sphere("Tail",(-.70,0,.85),(.44,.21,.25) if name=="archie" else (.23,.21,.23),cream)
     torus("Neckerchief",(0,0,1.43),.38,.08,scarf)
     return feet,arms
-for name in (["luma","pipo"] if os.getenv("NEW_ONLY") else ["penny","archie","geeko","kali","nix","vivi","luma","pipo"]):
+for name in (["luma","pipo"] if os.getenv("NEW_ONLY") else ["nube","archie","hoja","basalto","nix","vivi","luma","pipo"]):
  for frame in range(8):
     s=scene();s.cycles.samples=6
     feet,arms=secret(name)
