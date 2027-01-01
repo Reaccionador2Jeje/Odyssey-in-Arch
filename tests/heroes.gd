@@ -13,6 +13,22 @@ func _initialize():call_deferred("run")
 func run():
 	var g=Scene.instantiate();root.add_child(g)
 	await process_frame
+	g.show_menu()
+	await process_frame
+	var credits=g.overlay.find_child("Credits",true,false)
+	check(credits is Button,"credits reachable from title screen")
+	credits.pressed.emit()
+	await process_frame
+	await process_frame
+	var panel=g.overlay.get_child(1)
+	check(panel.position.y+panel.size.y<=540,"credits fit viewport")
+	var back=panel.get_child(0).get_child(-1)
+	check(back.text=="Volver","credits return button")
+	back.pressed.emit()
+	await process_frame
+	check(g.mode=="menu","credits return to title")
+	check(Heroes.title(2)=="Chispa" and Heroes.DATA[2][3]==1,"Chispa retains slot and unlock")
+	check(Heroes.title(7)=="Mora" and Heroes.DATA[7][3]==10,"Mora retains slot and unlock")
 	g.new_game();g.set_mode("play")
 	check(Art.ALLIES!=null and Art.ALLIES.get_width()==896 and Art.ALLIES.get_height()==672,"48 new mascot frames")
 	check(Heroes.unlocked(0)==[0,1],"Tux and GNU initial roster")
@@ -47,8 +63,8 @@ func run():
 	g.player.dash=0;g.player.position=Vector2(85,385);g.player.velocity=Vector2.ZERO
 	g.set_party_member(2,true);g.player.special_cd=0
 	var x=g.player.position.x
-	check(c.use(g.player) and g.player.position.x>x+40,"Beastie teleports forward")
-	check(c.projectiles.size()>0,"Beastie fire projectile")
+	check(c.use(g.player) and g.player.position.x>x+40,"Chispa teleports forward")
+	check(c.projectiles.size()>0,"Chispa fire projectile")
 	g.set_party_member(3,true);g.player.special_cd=0;g.player.invulnerable=0;g.player.hp=100
 	check(c.use(g.player) and g.player.shield_time>0,"Puffy shield")
 	g.player.hurt(20,0)
@@ -69,8 +85,8 @@ func run():
 	for r in g.platforms:
 		if r.size.y<=22:ledge=r;break
 	g.player.position=Vector2(ledge.get_center().x-55,ledge.position.y+85);g.player.facing=1
-	check(c.find_anchor(g.player)!=Vector2.ZERO,"Octocat finds grapple anchor")
-	check(c.use(g.player) and g.player.grapple_time>0,"Octocat grapple pulls toward ledge")
+	check(c.find_anchor(g.player)!=Vector2.ZERO,"Mora finds grapple anchor")
+	check(c.use(g.player) and g.player.grapple_time>0,"Mora grapple pulls toward ledge")
 	g.player.grapple_time=0
 	g.set_party_member(3,false);g.player.shield_time=0
 	check(c.use(g.player,3,true) and g.player.shield_time>0,"reserve companion supports player")

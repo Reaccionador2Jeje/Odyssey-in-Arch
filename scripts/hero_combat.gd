@@ -118,6 +118,11 @@ func use(actor:CharacterBody2D,id:int=-1,support:bool=false)->bool:
 			actor.hp=mini(actor.max_hp,actor.hp+12)
 			hit_area(actor,155,40,id)
 
+		14:
+			for angle in [-.15,.15]:fire(origin,d.rotated(angle),21,id,2.8,1.0,485)
+		15:
+			hit_area(actor,145,38,id)
+			if not support:actor.speed_boost=1.6
 	game.emit_fx(actor.position,Heroes.color(id),13)
 	game.play_sfx("launch")
 	game.toast((Heroes.title(id)+" · apoyo: " if support else Heroes.title(id)+" · ")+Heroes.skill(id))

@@ -386,14 +386,35 @@ func focus_if_visible(b: Button):
 func show_menu():
 	set_mode("menu")
 	var v = menu_box("ODYSSEY IN ARCH","Una odisea por la libertad")
-	make_label(v,"Tux y GNU • Los portales",19)
+	v.add_theme_constant_override("separation",5)
 	focus_button(button(v,"Nueva partida · 1 jugador",func(): selected_coop=false;confirm_new_game()))
 	button(v,"Nueva partida · cooperativo local",func():selected_coop=true;confirm_new_game())
 	button(v,"Continuar",continue_game,Save.read().is_empty())
 	button(v,"Controles y opciones",show_controls)
 	button(v,"Reparto y bestiario",show_cast)
+	button(v,"Créditos",show_credits).name="Credits"
 	button(v,"Salir",func(): get_tree().quit())
 	make_label(v,"Versión 0.7.0  |  AtDev  |  GPL-3.0, sin garantía (LICENSE)",14,Color("#9bacae"))
+
+func show_credits():
+	set_mode("controls")
+	var v=menu_box("Créditos","Odyssey in Arch  ·  AtDev")
+	v.add_theme_constant_override("separation",6)
+	make_label(v,"Desarrollo, arte y música  ·  AtDev",19,Color("#f4dfac"))
+	make_label(v,"Godot Engine  ·  Blender  ·  GIMP",16)
+	make_label(v,"Mascotas originales  ·  GPL-3.0",19,Color("#f4dfac"))
+	make_label(v,"Chispa, Mora, Luma y Pipo",17)
+	make_label(v,"Mascotas de la comunidad",19,Color("#f4dfac"))
+	for line in [
+		"Tux original  ·  Larry Ewing, con GIMP",
+		"Ferris  ·  Karen Rustad Tölva  ·  CC0",
+		"Gopher  ·  Renée French  ·  Adaptación 3D y animación",
+		"go.dev/blog/gopher  ·  creativecommons.org/licenses/by/4.0/",
+		"GNU, Puffy, Konqi y Geeko  ·  Proyectos GNU, OpenBSD, KDE y openSUSE"
+	]:
+		var label=make_label(v,line,15)
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	focus_button(button(v,"Volver",show_menu))
 
 func show_cast(page:int=0):
 	set_mode("controls")
@@ -991,7 +1012,8 @@ func continue_game():
 	party_companion=int(data.get("party_companion",1 if party_lead!=1 else 0))
 	# Upgrade v5 saves that never changed the original pair. Do not override a custom team.
 	if int(data.get("version",1))==5 and party_lead==0 and party_companion==1 and fragments>0:
-		party_companion=Heroes.unlocked(fragments)[-1]
+		for candidate in Heroes.unlocked(fragments):
+			if Heroes.DATA[candidate][3]>=Heroes.DATA[party_companion][3]:party_companion=candidate
 	party_selected=party_companion
 	party_edit_leader=true
 	if not Heroes.valid(party_lead,hero_progress()):party_lead=0

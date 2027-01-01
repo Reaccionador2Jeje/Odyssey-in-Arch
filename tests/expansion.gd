@@ -27,7 +27,7 @@ func run():
 	for spec in Cast.BOSSES:
 		names[spec[0]]=true
 	check(names.size()==48,"unique boss projects and names")
-	check(Heroes.DATA.size()==14 and Art.SECRETS!=null and Art.SECRETS.get_height()==672,"6 new animated heroes")
+	check(Heroes.DATA.size()==16 and Art.SECRETS!=null and Art.SECRETS.get_height()==672 and Art.LOCALS.get_size()==Vector2(896,224),"8 new animated heroes")
 	Save.write({"version":6,"region":11,"fragments":12,"rescued_total":36,"rescued":[0,1,2],"dead":[8,9],"completed":true,"party_lead":0,"party_companion":7,"hero":0,"hp":85})
 	g.continue_game()
 	check(g.completed and g.mode=="ending" and g.fragments==12,"existing Kali victory migrates")
@@ -73,12 +73,12 @@ func run():
 		g.set_mode("play")
 		finish_level(g)
 		if idx<23:g.set_mode("play")
-		for id in range(8,14):
+		for id in range(8,16):
 			if Heroes.DATA[id][3]==g.fragments:
 				check(g.party_companion==id and g.follower.hero==id,"secret recruit joins "+Heroes.title(id))
 		await process_frame
 	check(g.completed and g.fragments==24 and g.rescued_total==72,"true ending and 72 rescues")
-	check(Heroes.unlocked(g.hero_progress()).size()==14,"full secret roster unlocked")
+	check(Heroes.unlocked(g.hero_progress()).size()==16,"full secret roster unlocked")
 	g.continue_game()
 	check(g.completed and g.region==23 and g.party_companion==13,"true ending survives reload")
 	g.set_mode("play");g.party_selected=0;g.show_party()
@@ -87,7 +87,7 @@ func run():
 	pg.pressed.emit()
 	await process_frame;await process_frame
 	check(g.overlay.get_child(1).position.y+g.overlay.get_child(1).size.y<=540,"secret roster fits viewport")
-	for id in range(8,14):
+	for id in range(8,16):
 		var b=g.overlay.find_child("HeroChoice_%d"%id,true,false)
 		check(b is Button,"secret hero selection "+Heroes.title(id))
 		b.pressed.emit()

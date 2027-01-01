@@ -109,12 +109,12 @@ Se desbloquean por fragmentos al derrotar a los dos jefes de una región y compl
 |---|---:|---|
 | Tux | 0 | Proyectil de hielo; ralentiza a los enemigos |
 | GNU | 0 | Embestida rúnica, onda de magia y cajas rompibles |
-| Beastie (FreeBSD) | 1 | Bola de fuego y destello horizontal con comprobación de colisión |
+| Chispa (AtDev) | 1 | Bola de fuego y destello horizontal con comprobación de colisión |
 | Puffy (OpenBSD) | 3 | Escudo temporal que mitiga el daño |
 | Ferris (Rust) | 4 | Armadura pasiva y ataque de pinzas de área |
 | Gopher (Go) | 6 | Ráfaga triple, velocidad y ataques rápidos |
 | Konqi (KDE) | 8 | Vuelo breve y proyectil arcano |
-| Octocat (GitHub) | 10 | Gancho hacia plataformas elevadas y proyectil alternativo |
+| Mora (AtDev) | 10 | Gancho hacia plataformas elevadas y proyectil alternativo |
 
 F / pulsar stick derecho: habilidad del líder. R / gatillo izquierdo: habilidad de apoyo del compañero en solitario, con enfriamiento independiente. Jugador 2: punto / stick derecho del segundo mando. Los desbloqueos se derivan del progreso guardado, sin compras ni microtransacciones. Las partidas antiguas se migran sin perder sus monedas, fragmentos ni héroes.
 
@@ -182,3 +182,22 @@ En total hay 24 niveles principales, 48 jefes y 48 rutas de bonus interiores (do
 - **Regenerar recursos:** `sh tools/render_expansion.sh`. Los nuevos atlas WebP no requieren Blender para jugar.
 
 Pruebas: `godot --headless --path . --script res://tests/expansion.gd`. Se verifican portales, reclutamiento de los seis héroes, sus habilidades, puentes y guardado, supervivencia, NG+ y migración de una partida de Kali completada. El contenido nuevo requiere una partida manual completa para ajustar la dificultad; las pruebas no sustituyen jugarlo.
+
+## Mascotas y créditos
+
+Abre **Créditos** en el menú principal. Hay 16 héroes disponibles. Chispa, un ave de penacho rojo, conserva el salto de llamas en la posición interna 2 (1 fragmento). Mora, una gorgoja escaladora, conserva el gancho flexible en la posición 7 (10 fragmentos). Las partidas existentes conservan el equipo y el progreso. Ambos diseños originales y sus poses se ofrecen bajo GPL-3.0. Para generar sus filas del atlas de aliados, usa `sh tools/render_allies.sh`.
+
+Luma, ajolote de agallas turquesas (15 fragmentos), dispara dos chorros que ralentizan. Pipo, coatí de cola anillada (19), golpea en círculo y acelera. Sus diseños y las 16 poses de assets/sprites/locals.webp se ofrecen con la GPL-3.0 del proyecto. Fuente en tools/render_secrets.py. Para regenerarlas por separado, ejecuta desde la raíz en Bash:
+
+```bash
+NEW_ONLY=1 blender -b -t 4 -P tools/render_secrets.py
+montage assets/sprites/frames/secret_{luma,pipo}_??.png -tile 8x2 -geometry +0+0 -background none -quality 90 assets/sprites/locals.webp
+```
+
+### Referencias de terceros
+
+- [Gopher](https://go.dev/blog/gopher), de Renée French, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptación a modelo 3D y poses para el juego.
+- [Ferris](https://rustacean.net/), de Karen Rustad Tölva, CC0. Interpretación tridimensional.
+- Tux original de Larry Ewing, creado con GIMP. El juego utiliza geometría propia.
+- Pendiente documentar la referencia exacta de GNU, Puffy, Konqi, Geeko y Larry de Gentoo. Geeko y Kali reutilizan la geometría del modelo local de Konqi. Revisar aparte marcas y emblemas.
+- Penny, Archie, Nix y Vivi tienen modelos locales. No se ha verificado la procedencia de cada diseño conceptual. Las referencias a proyectos no implican patrocinio.

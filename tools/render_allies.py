@@ -118,16 +118,19 @@ def model(name):
     def eye(x,y,z):
         sphere("White eye",(x,y,z),(.16,.13,.18),ivory)
         sphere("Pupil",(x+.10,y,z),(.065,.08,.10),pupil)
-    if name=="beastie":
-        sphere("Red body",(0,0,1.05),(.48,.39,.7),red);sphere("Red head",(.12,0,1.97),(.53,.45,.49),red)
+    if name=="chispa":
+        # Firecrest bird with a swept triple plume and charcoal wing tips.
+        sphere("Chest",(0,0,1.07),(.63,.5,.71),rust)
+        sphere("Bib",(.36,0,1.02),(.35,.37,.49),gold)
+        sphere("Head",(.09,0,1.93),(.57,.49,.52),rust)
+        for j in range(3):
+            sphere("Plume",(-.39+j*.2,0,2.27+.1*j),(.13,.14,.4),red if j!=1 else gold,(0,-.94,0))
+        sphere("Bill",(.69,0,1.8),(.33,.24,.15),gold)
         for d in [-1,1]:
-            eye(.48,d*.25,2.04)
-            tube("Horn",[(.04,d*.27,2.31),(-.06,d*.38,2.56),(-.13,d*.43,2.74)],.09,ivory)
-            sphere("Ear",(-.03,d*.49,1.93),(.19,.13,.16),red)
-            feet.append(sphere("Foot",(.2,d*.22,.16),(.31,.19,.16),black))
-            arms.append(sphere("Arm",(.02,d*.45,1.08),(.15,.14,.43),red))
-        tube("Tail",[(-.27,0,.9),(-.64,0,.6),(-.89,.1,.77),(-1.03,.12,1.02)],.08,red)
-        sphere("Nose",(.68,0,1.88),(.13,.17,.12),red);torus("Belt",(0,0,.81),.42,.045,gold)
+            eye(.48,d*.26,2.04)
+            sphere("Tail feather",(-.69,d*.13,1.05),(.49,.12,.15),red,(0,.55,0))
+            feet.append(sphere("Foot",(.18,d*.22,.16),(.31,.19,.15),black))
+            arms.append(sphere("Wing",(-.07,d*.47,1.12),(.27,.14,.48),black))
     elif name=="puffy":
         sphere("Rounded fish",(0,0,1.28),(.84,.70,.79),gold);sphere("Belly",(.28,0,.95),(.66,.56,.47),cream)
         for d in [-1,1]:
@@ -165,18 +168,24 @@ def model(name):
             arms.append(sphere("Arm",(.01,d*.44,1.1),(.17,.15,.37),green))
             mesh=bpy.data.meshes.new("Wing");mesh.from_pydata([(-.2,d*.25,1.45),(-.85,d*.9,2.08),(-.8,d*.8,.95),(-.22,d*.35,1.0)],[],[(0,1,2,3)]);o=bpy.data.objects.new("Wing",mesh);bpy.context.collection.objects.link(o);o.data.materials.append(cream);m=o.modifiers.new("Thickness","SOLIDIFY");m.thickness=.06
         tube("Tail",[(-.3,0,.9),(-.75,0,.6),(-1.08,0,.72)],.12,green)
-    else:
-        sphere("Cat head",(.05,0,1.96),(.64,.52,.50),black)
-        sphere("Body",(0,0,1.05),(.50,.40,.59),purple)
+    elif name=="mora":
+        # Mountain weevil with a brass climbing hook on a spool.
+        sphere("Shell",(-.24,0,1.03),(.66,.59,.78),purple)
+        sphere("Vest",(.21,0,1.06),(.41,.47,.66),black)
+        sphere("Head",(.09,0,1.94),(.6,.53,.51),purple)
+        sphere("Snout",(.66,0,1.78),(.35,.16,.15),purple,(0,.35,0))
+        torus("Reel",(-.71,0,1.32),.34,.095,gold,(math.pi/2,0,0))
+        tube("Hook",[(-.78,0,1.6),(-1.08,0,1.95),(-1.05,0,2.22),(-.79,0,2.24),(-.73,0,2.08)],.075,gold)
         for d in [-1,1]:
-            tube("Pointed ear",[(-.08,d*.37,2.22),(-.04,d*.48,2.61)],.15,black)
-            eye(.47,d*.25,2.00)
-            feet.append(sphere("Tentacle foot",(.23,d*.28,.21),(.28,.17,.12),purple))
-            arms.append(sphere("Tentacle arm",(.04,d*.46,1.03),(.17,.17,.39),purple))
-            for j in range(2):tube("Curled tentacle",[(-.2+j*.26,d*.26,.91),(-.39+j*.26,d*.48,.48),(-.47+j*.26,d*.65,.26),(-.26+j*.26,d*.72,.25)],.09,purple)
-        sphere("Nose",(.69,0,1.88),(.12,.13,.08),gold)
+            eye(.49,d*.29,2.04)
+            tube("Antenna",[(0,d*.25,2.25),(.09,d*.48,2.66)],.04,black)
+            sphere("Tip",(.09,d*.48,2.66),(.115,)*3,gold)
+            feet.append(sphere("Boot",(.18,d*.27,.18),(.32,.22,.17),gold))
+            arms.append(sphere("Arm",(.15,d*.49,1.03),(.18,.15,.41),purple))
+    else:
+        raise ValueError(name)
     return feet,arms
-for name in ["beastie","puffy","ferris","gopher","konqi","octocat"]:
+for name in ["chispa","puffy","ferris","gopher","konqi","mora"]:
  for frame in range(8):
     s=scene();s.cycles.samples=10
     feet,arms=model(name)
