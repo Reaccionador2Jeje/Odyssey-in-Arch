@@ -452,12 +452,25 @@ func new_game(plus:bool=false):
 	save_game()
 	show_story()
 
+func show_warning_preview():
+	clear_overlay()
+	var preview = preload("res://scripts/warning_preview.gd").new()
+	preview.closed.connect(func():
+		music.stream_paused = false
+		music_outgoing.stream_paused = false
+		show_controls()
+	, CONNECT_ONE_SHOT)
+	music.stream_paused = true
+	music_outgoing.stream_paused = true
+	overlay.add_child(preview)
+
 func show_controls():
 	set_mode("controls")
 	var v = menu_box("Controles","Teclado y mando")
 	for line in ["Jugador 1: A/D, Espacio, Shift correr, J atacar, K rodar, E","Jugador 2: flechas, M atacar, N rodar, coma correr, L interactuar","H / O: poción    |    I: mochila    |    P: mapa    |    Esc: pausa","Mando: Stick, A salto, X ataque, B esquiva, RB interactuar","Q/Y: cambiar · T: equipo · F/R3: poder · R/LT: apoyo"]:
 		make_label(v,line,16)
 	button(v,"Música: "+("activada" if music_on else "desactivada"),func():toggle_music();show_controls())
+	button(v,"Antipiratería · Vista previa con sonidos de terror",show_warning_preview)
 	focus_button(button(v,"Volver",show_menu))
 
 func show_story():
